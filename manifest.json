@@ -1,0 +1,16 @@
+{
+  "name": "My Garage App",
+  "short_name": "My Garage",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f697.png",
+      "sizes": "72x72",
+      "type": "image/png"
+    }
+  ]
+}
