@@ -1,4 +1,4 @@
-const CACHE = 'my-garage-v1';
+const CACHE = 'my-garage-v2';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {
