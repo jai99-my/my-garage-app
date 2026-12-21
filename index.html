@@ -19,10 +19,16 @@
     button { background:var(--acc); color:#0f172a; font-weight:700; border:none; cursor:pointer; }
     button.sec { background:#334155; color:var(--txt); font-weight:600; }
     .row { display:flex; gap:8px; margin-top:10px; }
-    .item { border-top:1px solid #334155; padding:10px 0; display:flex; justify-content:space-between; gap:8px; }
-    .badge { font-size:0.75rem; padding:2px 8px; border-radius:999px; background:#0f172a; color:var(--acc); display:inline-block; margin-top:4px; }
+    .item { border-top:1px solid #334155; padding:10px 0; display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+    .badge { font-size:0.75rem; padding:2px 8px; border-radius:999px; background:#0f172a; color:var(--acc); display:inline-block; margin-top:4px; margin-right:4px; }
+    .badge.ok { color:var(--ok); }
     .del { width:auto; padding:6px 10px; background:#ef4444; color:#fff; font-size:0.8rem; }
     .alert { padding:10px; border-radius:8px; background:#334155; margin-top:8px; font-size:0.9rem; }
+    .kpi-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:8px; }
+    .kpi { background:#0f172a; border-radius:10px; padding:10px; }
+    .kpi .lbl { font-size:0.75rem; color:var(--mut); }
+    .kpi .val { font-size:1.05rem; font-weight:700; margin-top:2px; color:var(--ok); }
+    .kpi .val.acc { color:var(--acc); }
   </style>
 </head>
 <body>
@@ -34,7 +40,7 @@
     <div class="grid">
       <div><label>Model</label><input id="carModel" placeholder="cth: Proton Saga"></div>
       <div><label>No. Plat</label><input id="carPlate" placeholder="cth: S 1234 A"></div>
-      <div><label>Mileage Semasa (km)</label><input id="carKm" type="number" placeholder="0"></div>
+      <div><label>Odometer Semasa (km)</label><input id="carKm" type="number" placeholder="0"></div>
       <div><label>Next Service (km)</label><input id="nextKm" type="number" placeholder="10000"></div>
       <div><label>Tamat Cukai Jalan</label><input id="roadTax" type="date"></div>
       <div><label>Tamat Insurans</label><input id="insurance" type="date"></div>
@@ -46,13 +52,13 @@
   </div>
 
   <div class="card">
-    <strong>Tambah Rekod Servis / Minyak</strong>
+    <strong>Tambah Rekod Minyak / Servis</strong>
     <div class="grid">
       <div><label>Tarikh</label><input id="logDate" type="date"></div>
-      <div><label>Mileage (km)</label><input id="logKm" type="number" placeholder="cth: 85000"></div>
       <div>
         <label>Kategori</label>
-        <select id="logType">
+        <select id="logType" onchange="toggleFuelField()">
+          <option>Isi Minyak</option>
           <option>Minyak Enjin</option>
           <option>Penapis Minyak / Udara</option>
           <option>Minyak Gear / Brek</option>
@@ -60,18 +66,28 @@
           <option>Lain-lain</option>
         </select>
       </div>
-      <div><label>Kos (RM)</label><input id="logCost" type="number" step="0.01" placeholder="0.00"></div>
+      <div><label>Odometer (km)</label><input id="logKm" type="number" placeholder="cth: 85450"></div>
+      <div><label id="costLabel">Harga Total Minyak (RM)</label><input id="logCost" type="number" step="0.01" placeholder="0.00"></div>
+    </div>
+    <div id="fuelWrap">
+      <label>Liter Diisi (L)</label>
+      <input id="logLiter" type="number" step="0.01" placeholder="cth: 32.50">
     </div>
     <label>Catatan</label>
-    <input id="logNote" placeholder="cth: 5W-30 fully synthetic, cabin filter cuci">
+    <input id="logNote" placeholder="cth: RON95 Petronas / full tank">
     <div class="row">
       <button onclick="addLog()">Tambah Rekod</button>
     </div>
   </div>
 
   <div class="card">
+    <strong>Purata Penggunaan Minyak</strong>
+    <div class="kpi-grid" id="fuelKpi"></div>
+    <div class="mut" style="margin-top:8px" id="totalCost">Jumlah semua kos: RM 0.00</div>
+  </div>
+
+  <div class="card">
     <strong>Sejarah Rekod</strong>
-    <div class="mut" id="totalCost">Jumlah kos: RM 0.00</div>
     <div id="logs"></div>
     <div class="row">
       <button class="sec" onclick="exportData()">Export JSON</button>
@@ -94,6 +110,12 @@ function load() {
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(state)); render(); }
 
+function toggleFuelField() {
+  const isFuel = logType.value === 'Isi Minyak';
+  fuelWrap.style.display = isFuel ? 'block' : 'none';
+  costLabel.textContent = isFuel ? 'Harga Total Minyak (RM)' : 'Kos (RM)';
+}
+
 function saveCar() {
   state.car = {
     model: carModel.value.trim(),
@@ -108,15 +130,32 @@ function saveCar() {
 
 function addLog() {
   if (!logDate.value) return alert('Pilih tarikh dulu.');
+  const isFuel = logType.value === 'Isi Minyak';
+  const kmVal = Number(logKm.value || 0);
+  const costVal = Number(logCost.value || 0);
+  const literVal = isFuel ? Number(logLiter.value || 0) : 0;
+
+  if (isFuel && (!kmVal || !literVal)) {
+    return alert('Untuk Isi Minyak, isi Odometer (km) dan Liter (L).');
+  }
+
   state.logs.unshift({
     id: Date.now(),
     date: logDate.value,
-    km: Number(logKm.value || 0),
+    km: kmVal,
     type: logType.value,
-    cost: Number(logCost.value || 0),
+    cost: costVal,
+    liter: literVal,
     note: logNote.value.trim()
   });
-  logNote.value = ''; logCost.value = '';
+
+  if (kmVal > Number(state.car.km || 0)) {
+    state.car.km = kmVal;
+  }
+
+  logNote.value = '';
+  logCost.value = '';
+  logLiter.value = '';
   save();
 }
 
@@ -156,6 +195,47 @@ function daysLeft(dateStr) {
   return Math.ceil(diff);
 }
 
+function computeFuelStats(logs) {
+  const fuelLogs = logs
+    .filter(x => x.type === 'Isi Minyak' && x.km > 0 && x.liter > 0)
+    .slice()
+    .sort((a, b) => a.km - b.km);
+
+  const byId = {};
+  let totalDist = 0;
+  let totalLiterUsed = 0;
+  let totalFuelCostUsed = 0;
+
+  for (let i = 1; i < fuelLogs.length; i++) {
+    const prev = fuelLogs[i - 1];
+    const curr = fuelLogs[i];
+    const dist = curr.km - prev.km;
+    if (dist > 0) {
+      const kmPerL = dist / curr.liter;
+      const rmPerKm = curr.cost > 0 ? curr.cost / dist : 0;
+      byId[curr.id] = { dist, kmPerL, rmPerKm };
+      totalDist += dist;
+      totalLiterUsed += curr.liter;
+      totalFuelCostUsed += Number(curr.cost || 0);
+    }
+  }
+
+  const allFuelLiter = logs
+    .filter(x => x.type === 'Isi Minyak')
+    .reduce((a, b) => a + (Number(b.liter) || 0), 0);
+  const allFuelCost = logs
+    .filter(x => x.type === 'Isi Minyak')
+    .reduce((a, b) => a + (Number(b.cost) || 0), 0);
+
+  return {
+    byId,
+    avgKmL: totalLiterUsed > 0 ? totalDist / totalLiterUsed : null,
+    avgRmKm: totalDist > 0 ? totalFuelCostUsed / totalDist : null,
+    avgRmL: allFuelLiter > 0 ? allFuelCost / allFuelLiter : null,
+    fuelCount: fuelLogs.length
+  };
+}
+
 function render() {
   const c = state.car || {};
   carModel.value = c.model || '';
@@ -178,24 +258,51 @@ function render() {
   if (ins !== null) alerts.push(ins < 0 ? `⚠️ Insurans tamat ${Math.abs(ins)} hari lalu` : `🛡️ Insurans: ${ins} hari lagi`);
   document.getElementById('alerts').innerHTML = alerts.map(a => `<div class="alert">${a}</div>`).join('');
 
+  const fuel = computeFuelStats(state.logs);
+  document.getElementById('fuelKpi').innerHTML = `
+    <div class="kpi">
+      <div class="lbl">Purata km/L</div>
+      <div class="val">${fuel.avgKmL !== null ? fuel.avgKmL.toFixed(2) : '—'}</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Kos / km</div>
+      <div class="val acc">${fuel.avgRmKm !== null && fuel.avgRmKm > 0 ? 'RM ' + fuel.avgRmKm.toFixed(2) : '—'}</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Harga / Liter</div>
+      <div class="val acc">${fuel.avgRmL !== null && fuel.avgRmL > 0 ? 'RM ' + fuel.avgRmL.toFixed(2) : '—'}</div>
+    </div>
+  `;
+
   const sum = state.logs.reduce((a, b) => a + (Number(b.cost) || 0), 0);
-  document.getElementById('totalCost').textContent = `Jumlah kos: RM ${sum.toFixed(2)}`;
+  document.getElementById('totalCost').textContent =
+    `Jumlah semua kos: RM ${sum.toFixed(2)} · Rekod minyak: ${fuel.fuelCount}`;
 
   document.getElementById('logs').innerHTML = state.logs.length
-    ? state.logs.map(x => `
+    ? state.logs.map(x => {
+      const f = fuel.byId[x.id];
+      const isFuel = x.type === 'Isi Minyak';
+      const literTxt = isFuel && x.liter ? ` · ${Number(x.liter).toFixed(2)} L` : '';
+      const pricePerLTxt = isFuel && x.liter && x.cost ? ` (RM ${(Number(x.cost)/Number(x.liter)).toFixed(2)}/L)` : '';
+      const fuelBadge = f
+        ? `<span class="badge ok">${f.kmPerL.toFixed(2)} km/L · +${f.dist.toLocaleString()} km</span>`
+        : '';
+      return `
       <div class="item">
         <div>
           <div><strong>${x.type}</strong> · <span class="mut">${x.date}</span></div>
-          <div class="mut">${x.km ? x.km.toLocaleString() + ' km · ' : ''}RM ${Number(x.cost||0).toFixed(2)}</div>
+          <div class="mut">Odo: ${x.km ? x.km.toLocaleString() + ' km' : '-'} · RM ${Number(x.cost||0).toFixed(2)}${literTxt}${pricePerLTxt}</div>
           ${x.note ? `<div class="mut">${x.note}</div>` : ''}
-          <span class="badge">Rekod</span>
+          <span class="badge">${isFuel ? 'Minyak' : 'Servis'}</span>${fuelBadge}
         </div>
         <button class="del" onclick="delLog(${x.id})">Padam</button>
-      </div>`).join('')
+      </div>`;
+    }).join('')
     : '<div class="mut" style="margin-top:8px">Belum ada rekod.</div>';
 }
 
 logDate.value = new Date().toISOString().slice(0, 10);
+toggleFuelField();
 render();
 
 if ('serviceWorker' in navigator) {
