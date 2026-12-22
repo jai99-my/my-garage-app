@@ -23,6 +23,8 @@
     .badge { font-size:0.75rem; padding:2px 8px; border-radius:999px; background:#0f172a; color:var(--acc); display:inline-block; margin-top:4px; margin-right:4px; }
     .badge.ok { color:var(--ok); }
     .del { width:auto; padding:6px 10px; background:#ef4444; color:#fff; font-size:0.8rem; }
+    .edit { width:auto; padding:6px 10px; font-size:0.8rem; margin-right:6px; }
+    .item > div:last-child { white-space:nowrap; }
     .alert { padding:10px; border-radius:8px; background:#334155; margin-top:8px; font-size:0.9rem; }
     .kpi-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:8px; }
     .kpi { background:#0f172a; border-radius:10px; padding:10px; }
@@ -147,7 +149,7 @@
 
 <script>
 const KEY = 'my_garage_v1';
-const state = load();
+const state = clean(load());
 
 function load() {
   try {
@@ -156,6 +158,32 @@ function load() {
       logs: []
     };
   } catch { return { car:{}, logs:[] }; }
+}
+// Tapis data dari storan / fail backup supaya jenisnya betul
+function clean(data) {
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const arr = v => Array.isArray(v) ? v : [];
+  const str = v => typeof v === 'string' || typeof v === 'number' ? String(v) : '';
+  const num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
+  const car = {};
+  for (const [k, v] of Object.entries(obj(obj(data).car))) car[k] = str(v);
+  const c = obj(obj(data).car);
+  car.km = num(c.km); car.nextKm = num(c.nextKm);
+  car.docs = arr(c.docs).filter(isImg);
+  car.details = arr(c.details).map(d => ({ k: str(obj(d).k), v: str(obj(d).v) }));
+  const used = new Set();
+  let next = Date.now();
+  const logs = arr(obj(data).logs).filter(x => x && typeof x === 'object').map(x => {
+    let id = num(x.id);
+    while (!id || used.has(id)) id = next++;
+    used.add(id);
+    const log = { id, date: str(x.date), time: str(x.time), place: str(x.place), type: str(x.type), note: str(x.note),
+      km: num(x.km), cost: num(x.cost), liter: num(x.liter), price: num(x.price),
+      full: x.full !== false, more: arr(x.more).map(str) };
+    if (x.prevKm !== undefined) log.prevKm = num(x.prevKm);
+    return log;
+  });
+  return { car, logs };
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -237,15 +265,38 @@ function toggleFuelField() {
   costWrap.hidden = t === 'Odometer' || t === 'Nota';
   costLabel.textContent = t === 'Isi Minyak' ? 'Harga Total Minyak (RM)' : t === 'Pendapatan' ? 'Jumlah (RM)' : 'Kos (RM)';
 }
+let typed = [], editingId = null;
 function calcFuel(from) {
   if (logType.value !== 'Isi Minyak') return;
+  const el = { l: logLiter, p: logPrice, t: logCost };
+  typed = typed.filter(k => k !== from);
+  if (!el[from].value) return;
+  typed = [...typed, from].slice(-2);
+  if (typed.length < 2) return;
+  const target = ['l','p','t'].find(k => !typed.includes(k));
   const l = Number(logLiter.value), p = Number(logPrice.value), t = Number(logCost.value);
-  if (from === 't') { if (p && t) logLiter.value = (t / p).toFixed(2); else if (l && t) logPrice.value = (t / l).toFixed(3); }
-  else if (l && p) logCost.value = (l * p).toFixed(2);
-  else if (from === 'l' && l && t) logPrice.value = (t / l).toFixed(3);
-  else if (from === 'p' && p && t) logLiter.value = (t / p).toFixed(2);
+  if (target === 't' && l && p) logCost.value = (l * p).toFixed(2);
+  if (target === 'p' && l && t) logPrice.value = (t / l).toFixed(3);
+  if (target === 'l' && p && t) logLiter.value = (t / p).toFixed(2);
+}
+function editLog(id) {
+  const x = state.logs.find(l => l.id === id);
+  if (!x) return;
+  openEntry(SERVICES.includes(x.type) ? 'Servis' : x.type);
+  editingId = id;
+  entryTitle.textContent = 'Edit: ' + entryTitle.textContent;
+  logType.value = x.type;
+  for (const t of x.more) { addService(); moreServices.lastElementChild.querySelector('select').value = t; }
+  logDate.value = x.date; logTime.value = x.time;
+  logPlace.value = x.place; logNote.value = x.note;
+  logKm.value = x.km || ''; logCost.value = x.cost || '';
+  logLiter.value = x.liter || ''; logPrice.value = x.price || '';
+  logFull.checked = x.full;
+  typed = ['l','t','p'].filter(k => ({ l: x.liter, t: x.cost, p: x.price })[k]).slice(0, 2);
+  toggleFuelField();
 }
 function openEntry(cat) {
+  editingId = null;
   closeFab();
   logType.innerHTML = (cat === 'Servis' ? SERVICES : [cat]).map(x => `<option>${x}</option>`).join('');
   entryTitle.textContent = cat;
@@ -262,6 +313,7 @@ function openEntry(cat) {
   logFull.checked = true;
   logPrice.value = state.logs.find(x => x.price)?.price || '';
   logKm.value = logCost.value = logLiter.value = logNote.value = '';
+  typed = logPrice.value ? ['p'] : [];
   toggleFuelField();
   entryScreen.hidden = false;
 }
@@ -301,8 +353,13 @@ function addLog() {
     return alert('Untuk Isi Minyak, isi Odometer (km) dan Liter (L).');
   }
 
+  const backup = JSON.stringify(state);
+  const id = editingId ?? Date.now();
+  if (editingId !== null) removeLog(editingId);
+  const prevKm = Number(state.car.km || 0);
+
   state.logs.unshift({
-    id: Date.now(),
+    id, prevKm,
     date: logDate.value,
     time: logTime.value,
     place: logPlace.value.trim(),
@@ -322,11 +379,25 @@ function addLog() {
 
   state.logs.sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`));
   if (save()) closeEntry();
+  else Object.assign(state, JSON.parse(backup));
+}
+
+// Buang rekod dan undur odometer jika bacaan semasa datang dari rekod itu
+function removeLog(id) {
+  const old = state.logs.find(x => x.id === id);
+  if (!old) return;
+  state.logs = state.logs.filter(x => x !== old);
+  if (!old.km) return;
+  if (old.prevKm !== undefined) for (const x of state.logs) if (x.prevKm === old.km) x.prevKm = old.prevKm;
+  if (Number(state.car.km) !== old.km) return;
+  const rest = Math.max(0, ...state.logs.map(x => x.km));
+  const back = Math.max(rest, old.prevKm || 0);
+  if (old.prevKm !== undefined || rest) state.car.km = back;
 }
 
 function delLog(id) {
   if (!confirm('Padam rekod ni?')) return;
-  state.logs = state.logs.filter(x => x.id !== id);
+  removeLog(id);
   save();
 }
 
@@ -344,15 +415,19 @@ function importData(e) {
   const r = new FileReader();
   r.onload = () => {
     try {
-      const data = JSON.parse(r.result);
-      if (data && typeof data === 'object') {
-        state.car = data.car || {};
-        state.logs = Array.isArray(data.logs) ? data.logs : [];
-        save();
+      const raw = JSON.parse(r.result);
+      if (!raw || !Array.isArray(raw.logs) || !raw.car || typeof raw.car !== 'object') {
+        return alert('Ini bukan fail backup My Garage.');
       }
+      const data = clean(raw);
+      if (!confirm(`Ganti data sekarang (${state.logs.length} rekod) dengan data dari fail (${data.logs.length} rekod)? Profil kereta pun akan diganti.`)) return;
+      const backup = JSON.stringify(state);
+      Object.assign(state, data);
+      if (!save()) Object.assign(state, JSON.parse(backup));
     } catch { alert('Fail JSON tak sah.'); }
   };
   r.readAsText(file);
+  e.target.value = '';
 }
 
 function daysLeft(dateStr) {
@@ -387,12 +462,9 @@ function computeFuelStats(logs) {
     anchor = curr; liter = 0; cost = 0;
   }
 
-  const allFuelLiter = logs
-    .filter(x => x.type === 'Isi Minyak')
-    .reduce((a, b) => a + (Number(b.liter) || 0), 0);
-  const allFuelCost = logs
-    .filter(x => x.type === 'Isi Minyak')
-    .reduce((a, b) => a + (Number(b.cost) || 0), 0);
+  const priced = logs.filter(x => x.type === 'Isi Minyak' && x.liter > 0 && x.cost > 0);
+  const allFuelLiter = priced.reduce((a, b) => a + Number(b.liter), 0);
+  const allFuelCost = priced.reduce((a, b) => a + Number(b.cost), 0);
 
   return {
     byId,
@@ -476,7 +548,7 @@ function render() {
           ${x.note ? `<div class="mut">${esc(x.note)}</div>` : ''}
           <span class="badge">${isFuel ? 'Minyak' : SERVICES.includes(x.type) ? 'Servis' : esc(x.type)}</span>${fuelBadge}
         </div>
-        <button class="del" onclick="delLog(${x.id})">Padam</button>
+        <div><button class="sec edit" onclick="editLog(${x.id})">Edit</button><button class="del" onclick="delLog(${x.id})">Padam</button></div>
       </div>`;
     }).join('')
     : '<div class="mut" style="margin-top:8px">Belum ada rekod.</div>';
