@@ -29,72 +29,111 @@
     .kpi .lbl { font-size:0.75rem; color:var(--mut); }
     .kpi .val { font-size:1.05rem; font-weight:700; margin-top:2px; color:var(--ok); }
     .kpi .val.acc { color:var(--acc); }
+    #carScreen { position:fixed; inset:0; background:var(--bg); overflow-y:auto; padding:0 16px 32px; z-index:5; }
+    #carScreen[hidden] { display:none; }
+    #carForm { max-width:648px; margin:auto; }
+    .bar { position:sticky; top:0; background:var(--bg); display:flex; justify-content:space-between; align-items:center; padding:8px 0; }
+    .bar button { width:48px; }
+    h3 { margin:20px 0 4px; font-size:1rem; color:var(--acc); }
+    textarea { width:100%; padding:10px; border-radius:8px; border:1px solid #334155; background:var(--card); color:var(--txt); }
+    .pick { flex:1; text-align:center; background:#334155; border-radius:8px; padding:10px; }
+    .pick input { display:none; }
+    .photo { width:100%; max-height:220px; object-fit:cover; border-radius:12px; }
+    .thumbs { display:flex; flex-wrap:wrap; gap:8px; }
+    .thumbs img { width:90px; height:90px; object-fit:cover; border-radius:8px; }
+    .thumbs button { width:90px; }
+    body { padding-bottom:150px; }
+    [hidden] { display:none !important; }
+    nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:var(--card); z-index:2; }
+    nav button { background:none; color:var(--mut); font-size:0.75rem; margin:0; }
+    nav button.on { color:var(--acc); }
+    #fab { position:fixed; right:16px; bottom:80px; width:60px; height:60px; border-radius:18px; font-size:1.8rem; z-index:4; }
+    #fabMenu { position:fixed; inset:0; background:#000a; z-index:3; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-end; padding:0 20px 152px; overflow-y:auto; }
+    #fabMenu button { width:auto; background:none; color:var(--txt); display:flex; gap:10px; align-items:center; padding:5px 0; }
+    #fabMenu span { background:var(--card); padding:8px 12px; border-radius:8px; }
+    #fabMenu i { width:48px; height:48px; border-radius:14px; display:grid; place-items:center; font-style:normal; font-size:1.3rem; }
+    .screen { position:fixed; inset:0; background:var(--bg); overflow-y:auto; padding:0 16px 32px; z-index:5; }
+    .screen > div { max-width:648px; margin:auto; }
   </style>
 </head>
 <body>
   <h1>My Garage App</h1>
   <div class="mut">Rekod servis, minyak, cukai jalan & insurans (simpan lokal)</div>
 
+  <section id="tab-home">
   <div class="card">
-    <strong>Profil Kereta</strong>
-    <div class="grid">
-      <div><label>Model</label><input id="carModel" placeholder="cth: Proton Saga"></div>
-      <div><label>No. Plat</label><input id="carPlate" placeholder="cth: S 1234 A"></div>
-      <div><label>Odometer Semasa (km)</label><input id="carKm" type="number" placeholder="0"></div>
-      <div><label>Next Service (km)</label><input id="nextKm" type="number" placeholder="10000"></div>
-      <div><label>Tamat Cukai Jalan</label><input id="roadTax" type="date"></div>
-      <div><label>Tamat Insurans</label><input id="insurance" type="date"></div>
-    </div>
-    <div class="row">
-      <button onclick="saveCar()">Simpan Profil</button>
-    </div>
-    <div id="alerts"></div>
+    <div id="summary"></div>
+    <div class="row"><button onclick="openCar()">Edit Profil Kereta</button></div>
+  </div>
+
+  <div id="carScreen" hidden>
+    <form id="carForm" onsubmit="return false">
+      <div class="bar"><button type="button" class="sec" onclick="closeCar()">✕</button><strong>Kereta</strong><button type="button" onclick="saveCar()">✓</button></div>
+      <div id="photoBox"></div>
+      <div class="row"><label class="pick">📷 Kamera<input type="file" accept="image/*" capture="environment" onchange="pick(event,'photo')"></label><label class="pick">＋ Galeri<input type="file" accept="image/*" onchange="pick(event,'photo')"></label></div>
+      <div id="fields"></div>
+      <h3>Butiran</h3><div id="details"></div><button type="button" class="sec" onclick="addDetail()">＋ Butiran</button>
+      <label>Nota<textarea name="notes" rows="3"></textarea></label>
+      <h3>Dokumen</h3><div id="docs" class="thumbs"></div>
+      <div class="row"><label class="pick">📷 Kamera<input type="file" accept="image/*" capture="environment" onchange="pick(event,'doc')"></label><label class="pick">＋ Gambar<input type="file" accept="image/*" onchange="pick(event,'doc')"></label></div>
+    </form>
   </div>
 
   <div class="card">
-    <strong>Tambah Rekod Minyak / Servis</strong>
-    <div class="grid">
-      <div><label>Tarikh</label><input id="logDate" type="date"></div>
-      <div>
-        <label>Kategori</label>
-        <select id="logType" onchange="toggleFuelField()">
-          <option>Isi Minyak</option>
-          <option>Minyak Enjin</option>
-          <option>Penapis Minyak / Udara</option>
-          <option>Minyak Gear / Brek</option>
-          <option>Tayar / Alignment</option>
-          <option>Lain-lain</option>
-        </select>
-      </div>
-      <div><label>Odometer (km)</label><input id="logKm" type="number" placeholder="cth: 85450"></div>
-      <div><label id="costLabel">Harga Total Minyak (RM)</label><input id="logCost" type="number" step="0.01" placeholder="0.00"></div>
-    </div>
-    <div id="fuelWrap">
-      <label>Liter Diisi (L)</label>
-      <input id="logLiter" type="number" step="0.01" placeholder="cth: 32.50">
-    </div>
-    <label>Catatan</label>
-    <input id="logNote" placeholder="cth: RON95 Petronas / full tank">
-    <div class="row">
-      <button onclick="addLog()">Tambah Rekod</button>
-    </div>
+    <strong>Sejarah Rekod</strong>
+    <div id="logs"></div>
   </div>
-
+  </section>
+  <section id="tab-report" hidden>
   <div class="card">
     <strong>Purata Penggunaan Minyak</strong>
     <div class="kpi-grid" id="fuelKpi"></div>
     <div class="mut" style="margin-top:8px" id="totalCost">Jumlah semua kos: RM 0.00</div>
   </div>
 
-  <div class="card">
-    <strong>Sejarah Rekod</strong>
-    <div id="logs"></div>
+  </section>
+  <section id="tab-remind" hidden><div class="card"><strong>Peringatan</strong><div id="alerts"></div></div></section>
+  <section id="tab-backup" hidden><div class="card"><strong>Backup Data</strong>
     <div class="row">
       <button class="sec" onclick="exportData()">Export JSON</button>
       <button class="sec" onclick="document.getElementById('importFile').click()">Import JSON</button>
       <input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
     </div>
+  </div></section>
+
+  <div id="entryScreen" class="screen" hidden><div>
+  <div class="card">
+    <div class="bar"><button type="button" class="sec" onclick="closeEntry()">✕</button><strong id="entryTitle"></strong><button type="button" onclick="addLog()">✓</button></div>
+    <div class="mut" id="entryCar"></div>
+    <div class="grid">
+      <div><label>Tarikh</label><input id="logDate" type="date"></div>
+      <div><label>Masa</label><input id="logTime" type="time"></div>
+      <div>
+        <label>Kategori</label>
+        <select id="logType" onchange="toggleFuelField()"></select>
+        <div id="moreServices"></div>
+        <button type="button" class="sec" id="addSvc" onclick="addService()">＋ Servis</button>
+      </div>
+      <div><label>Odometer (km)</label><input id="logKm" type="number" placeholder="cth: 85450"></div>
+      <div id="costWrap"><label id="costLabel">Harga Total Minyak (RM)</label><input id="logCost" oninput="calcFuel('t')" type="number" step="0.01" placeholder="0.00"></div>
+    </div>
+    <label>Lokasi</label><input id="logPlace" placeholder="cth: Petronas Seremban 2">
+    <div id="fuelWrap">
+      <label>Liter Diisi (L)</label>
+      <input id="logLiter" type="number" step="0.01" inputmode="decimal" oninput="calcFuel('l')" placeholder="cth: 32.50">
+      <label>Harga seliter (RM)</label>
+      <input id="logPrice" type="number" step="0.001" inputmode="decimal" oninput="calcFuel('p')">
+      <label><input id="logFull" type="checkbox" style="width:auto"> Full tank</label>
+    </div>
+    <label>Catatan</label>
+    <input id="logNote" placeholder="cth: RON95 Petronas / full tank">
+    
   </div>
+
+  </div></div>
+  <div id="fabMenu" hidden onclick="this.hidden=true"><button onclick="openEntry('Odometer')"><span>Odometer</span><i style="background:#cddc39">🔢</i></button><button onclick="openEntry('Nota')"><span>Nota</span><i style="background:#ffeb3b">📝</i></button><button onclick="openEntry('Servis')"><span>Servis</span><i style="background:#2196f3">🔧</i></button><button onclick="openEntry('Isi Minyak')"><span>Isi Minyak</span><i style="background:#ff9800">⛽</i></button></div>
+  <button id="fab" onclick="fabMenu.hidden=!fabMenu.hidden">＋</button>
+  <nav><button id="nav-home" onclick="showTab('home')">🏠<br>Utama</button><button id="nav-report" onclick="showTab('report')">📊<br>Laporan</button><button id="nav-remind" onclick="showTab('remind')">🔔<br>Peringatan</button><button id="nav-backup" onclick="showTab('backup')">💾<br>Backup</button></nav>
 
 <script>
 const KEY = 'my_garage_v1';
@@ -108,24 +147,120 @@ function load() {
     };
   } catch { return { car:{}, logs:[] }; }
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(state)); render(); }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch { alert('Storan penuh. Buang sebahagian gambar.'); return false; }
+  render(); return true;
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => '&#' + m.charCodeAt(0) + ';'); }
+function isImg(s) { return /^data:image\/[a-z]+;base64,[A-Za-z0-9+\/=]+$/.test(s || ''); }
+function eff(kmL) { return state.car.effUnit === 'L100' ? (100 / kmL).toFixed(2) + ' L/100km' : kmL.toFixed(2) + ' km/L'; }
 
-function toggleFuelField() {
-  const isFuel = logType.value === 'Isi Minyak';
-  fuelWrap.style.display = isFuel ? 'block' : 'none';
-  costLabel.textContent = isFuel ? 'Harga Total Minyak (RM)' : 'Kos (RM)';
+const FIELDS = [
+  ['', [['name','Nama'],['make','Jenama'],['model','Model'],['year','Tahun','number'],['plate','No. Plat']]],
+  ['Odometer & Peringatan', [['km','Odometer semasa (km)','number'],['nextKm','Servis seterusnya (km)','number'],['roadTax','Tamat cukai jalan','date'],['insurance','Tamat insurans','date']]],
+  ['Minyak', [['fuelType','Jenis minyak',['RON95','RON97','Diesel']],['tank','Kapasiti tangki (L)','number'],['effUnit','Papar penggunaan sebagai',[['kmL','km/L'],['L100','L/100km']]]]],
+  ['Pembelian', [['buyDate','Tarikh beli','date'],['buyKm','Odometer masa beli','number'],['buyPrice','Harga beli (RM)','number']]],
+  ['Jualan', [['sellDate','Tarikh jual','date'],['sellKm','Odometer masa jual','number'],['sellPrice','Harga jual (RM)','number']]]
+];
+fields.innerHTML = FIELDS.map(([title, list]) => (title ? `<h3>${title}</h3>` : '') + list.map(([n, l, t]) =>
+  `<label>${l}${Array.isArray(t)
+    ? `<select name="${n}">${t.map(o => { const [v, x] = [].concat(o, o); return `<option value="${v}">${x}</option>`; }).join('')}</select>`
+    : `<input name="${n}" type="${t || 'text'}" ${t === 'number' ? 'step="any" inputmode="decimal"' : ''}>`}</label>`).join('')).join('');
+
+let draft;
+function openCar() {
+  draft = JSON.parse(JSON.stringify(state.car || {}));
+  draft.details = draft.details || []; draft.docs = draft.docs || [];
+  carForm.reset();
+  for (const el of carForm.elements) if (el.name && draft[el.name]) el.value = draft[el.name];
+  drawMedia(); drawDetails();
+  carScreen.hidden = false; carScreen.scrollTop = 0;
+}
+function closeCar() { carScreen.hidden = true; }
+function saveCar() {
+  for (const el of carForm.elements) if (el.name) draft[el.name] = el.value.trim();
+  draft.km = Number(draft.km || 0); draft.nextKm = Number(draft.nextKm || 0);
+  draft.details = draft.details.filter(d => d.k || d.v);
+  const old = state.car; state.car = draft;
+  if (save()) closeCar(); else state.car = old;
+}
+function drawMedia() {
+  photoBox.innerHTML = isImg(draft.photo) ? `<img class="photo" src="${draft.photo}">` : '';
+  docs.innerHTML = draft.docs.map((d, i) => isImg(d) ? `<div><img src="${d}"><button type="button" class="del" onclick="delDoc(${i})">Padam</button></div>` : '').join('');
+}
+function delDoc(i) { if (confirm('Padam dokumen ni?')) { draft.docs.splice(i, 1); drawMedia(); } }
+function drawDetails() {
+  details.innerHTML = draft.details.map((d, i) => `<div class="grid"><input placeholder="cth: No. casis" value="${esc(d.k)}" oninput="draft.details[${i}].k=this.value"><input placeholder="Nilai" value="${esc(d.v)}" oninput="draft.details[${i}].v=this.value"></div>`).join('');
+}
+function addDetail() { draft.details.push({ k:'', v:'' }); drawDetails(); }
+function pick(e, kind) {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const s = Math.min(1, (kind === 'doc' ? 1200 : 800) / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = img.width * s; c.height = img.height * s;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const data = c.toDataURL('image/jpeg', 0.7);
+    if (kind === 'doc') draft.docs.push(data); else draft.photo = data;
+    URL.revokeObjectURL(url); drawMedia();
+  };
+  img.src = url;
 }
 
-function saveCar() {
-  state.car = {
-    model: carModel.value.trim(),
-    plate: carPlate.value.trim(),
-    km: Number(carKm.value || 0),
-    nextKm: Number(nextKm.value || 0),
-    roadTax: roadTax.value,
-    insurance: insurance.value
-  };
-  save();
+const SERVICES = ['Cuci Kereta','Tukar Tayar','Minyak Enjin','Pemeriksaan','Penapis Minyak / Udara','Minyak Gear / Brek','Tayar / Alignment','Pembaikan lain','Servis lain','Lain-lain'];
+function addService() {
+  const s = document.createElement('select');
+  s.innerHTML = logType.innerHTML; s.value = 'Servis lain';
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'del'; b.textContent = 'Buang';
+  const d = document.createElement('div');
+  d.append(s, b); b.onclick = () => d.remove();
+  moreServices.append(d);
+}
+function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+function toggleFuelField() {
+  const t = logType.value;
+  fuelWrap.style.display = t === 'Isi Minyak' ? 'block' : 'none';
+  costWrap.hidden = t === 'Odometer' || t === 'Nota';
+  costLabel.textContent = t === 'Isi Minyak' ? 'Harga Total Minyak (RM)' : t === 'Pendapatan' ? 'Jumlah (RM)' : 'Kos (RM)';
+}
+function calcFuel(from) {
+  if (logType.value !== 'Isi Minyak') return;
+  const l = Number(logLiter.value), p = Number(logPrice.value), t = Number(logCost.value);
+  if (from === 't') { if (p && t) logLiter.value = (t / p).toFixed(2); else if (l && t) logPrice.value = (t / l).toFixed(3); }
+  else if (l && p) logCost.value = (l * p).toFixed(2);
+  else if (from === 'l' && l && t) logPrice.value = (t / l).toFixed(3);
+  else if (from === 'p' && p && t) logLiter.value = (t / p).toFixed(2);
+}
+function openEntry(cat) {
+  logType.innerHTML = (cat === 'Servis' ? SERVICES : [cat]).map(x => `<option>${x}</option>`).join('');
+  entryTitle.textContent = cat;
+  if (cat === 'Servis') logType.value = 'Servis lain';
+  moreServices.innerHTML = '';
+  const odo = cat === 'Odometer';
+  logType.parentElement.hidden = cat !== 'Servis';
+  for (const el of [logPlace, logNote]) el.hidden = el.previousElementSibling.hidden = odo;
+  addSvc.hidden = cat !== 'Servis';
+  logDate.value = today();
+  logTime.value = new Date().toTimeString().slice(0, 5);
+  entryCar.textContent = '🚗 ' + (state.car.name || state.car.model || 'Kereta saya');
+  logPlace.value = '';
+  logFull.checked = true;
+  logPrice.value = state.logs.find(x => x.price)?.price || '';
+  logKm.value = logCost.value = logLiter.value = logNote.value = '';
+  toggleFuelField();
+  entryScreen.hidden = false;
+}
+function closeEntry() { entryScreen.hidden = true; }
+function showTab(name) {
+  for (const k of ['home','report','remind','backup']) {
+    document.getElementById('tab-' + k).hidden = k !== name;
+    document.getElementById('nav-' + k).classList.toggle('on', k === name);
+  }
+  fab.hidden = name !== 'home'; fabMenu.hidden = true;
 }
 
 function addLog() {
@@ -135,6 +270,9 @@ function addLog() {
   const costVal = Number(logCost.value || 0);
   const literVal = isFuel ? Number(logLiter.value || 0) : 0;
 
+  if (logType.value === 'Odometer' && !kmVal) return alert('Isi bacaan odometer.');
+  if (logType.value === 'Nota' && !logNote.value.trim()) return alert('Tulis nota dulu.');
+
   if (isFuel && (!kmVal || !literVal)) {
     return alert('Untuk Isi Minyak, isi Odometer (km) dan Liter (L).');
   }
@@ -142,8 +280,13 @@ function addLog() {
   state.logs.unshift({
     id: Date.now(),
     date: logDate.value,
+    time: logTime.value,
+    place: logPlace.value.trim(),
+    price: isFuel ? Number(logPrice.value || 0) : 0,
+    full: !isFuel || logFull.checked,
     km: kmVal,
     type: logType.value,
+    more: [...moreServices.querySelectorAll('select')].map(s => s.value),
     cost: costVal,
     liter: literVal,
     note: logNote.value.trim()
@@ -153,13 +296,12 @@ function addLog() {
     state.car.km = kmVal;
   }
 
-  logNote.value = '';
-  logCost.value = '';
-  logLiter.value = '';
-  save();
+  state.logs.sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`));
+  if (save()) closeEntry();
 }
 
 function delLog(id) {
+  if (!confirm('Padam rekod ni?')) return;
   state.logs = state.logs.filter(x => x.id !== id);
   save();
 }
@@ -206,18 +348,19 @@ function computeFuelStats(logs) {
   let totalLiterUsed = 0;
   let totalFuelCostUsed = 0;
 
-  for (let i = 1; i < fuelLogs.length; i++) {
-    const prev = fuelLogs[i - 1];
-    const curr = fuelLogs[i];
-    const dist = curr.km - prev.km;
-    if (dist > 0) {
-      const kmPerL = dist / curr.liter;
-      const rmPerKm = curr.cost > 0 ? curr.cost / dist : 0;
-      byId[curr.id] = { dist, kmPerL, rmPerKm };
-      totalDist += dist;
-      totalLiterUsed += curr.liter;
-      totalFuelCostUsed += Number(curr.cost || 0);
-    }
+  // Kira dari full tank ke full tank; isian separuh dikumpul
+  let anchor = null, liter = 0, cost = 0;
+  for (const curr of fuelLogs) {
+    const full = curr.full !== false;
+    if (!anchor) { if (full) anchor = curr; continue; }
+    liter += Number(curr.liter); cost += Number(curr.cost || 0);
+    const dist = curr.km - anchor.km;
+    if (!full || dist <= 0) continue;
+    byId[curr.id] = { dist, kmPerL: dist / liter, rmPerKm: cost / dist };
+    totalDist += dist;
+    totalLiterUsed += liter;
+    totalFuelCostUsed += cost;
+    anchor = curr; liter = 0; cost = 0;
   }
 
   const allFuelLiter = logs
@@ -238,12 +381,10 @@ function computeFuelStats(logs) {
 
 function render() {
   const c = state.car || {};
-  carModel.value = c.model || '';
-  carPlate.value = c.plate || '';
-  carKm.value = c.km || '';
-  nextKm.value = c.nextKm || '';
-  roadTax.value = c.roadTax || '';
-  insurance.value = c.insurance || '';
+  summary.innerHTML = `${isImg(c.photo) ? `<img class="photo" src="${c.photo}">` : ''}
+    <strong>${esc(c.name || c.model || 'Kereta saya')}</strong>
+    <div class="mut">${[c.make, c.model, c.year, c.plate].filter(Boolean).map(esc).join(' · ')}</div>
+    <div class="mut">${c.km ? Number(c.km).toLocaleString() + ' km' : ''}</div>`;
 
   const alerts = [];
   if (c.nextKm && c.km) {
@@ -261,8 +402,8 @@ function render() {
   const fuel = computeFuelStats(state.logs);
   document.getElementById('fuelKpi').innerHTML = `
     <div class="kpi">
-      <div class="lbl">Purata km/L</div>
-      <div class="val">${fuel.avgKmL !== null ? fuel.avgKmL.toFixed(2) : '—'}</div>
+      <div class="lbl">Purata penggunaan</div>
+      <div class="val">${fuel.avgKmL !== null ? eff(fuel.avgKmL) : '—'}</div>
     </div>
     <div class="kpi">
       <div class="lbl">Kos / km</div>
@@ -274,7 +415,7 @@ function render() {
     </div>
   `;
 
-  const sum = state.logs.reduce((a, b) => a + (Number(b.cost) || 0), 0);
+  const sum = state.logs.reduce((a, b) => a + (b.type === 'Pendapatan' ? 0 : Number(b.cost) || 0), 0);
   document.getElementById('totalCost').textContent =
     `Jumlah semua kos: RM ${sum.toFixed(2)} · Rekod minyak: ${fuel.fuelCount}`;
 
@@ -285,15 +426,17 @@ function render() {
       const literTxt = isFuel && x.liter ? ` · ${Number(x.liter).toFixed(2)} L` : '';
       const pricePerLTxt = isFuel && x.liter && x.cost ? ` (RM ${(Number(x.cost)/Number(x.liter)).toFixed(2)}/L)` : '';
       const fuelBadge = f
-        ? `<span class="badge ok">${f.kmPerL.toFixed(2)} km/L · +${f.dist.toLocaleString()} km</span>`
+        ? `<span class="badge ok">${eff(f.kmPerL)} · +${f.dist.toLocaleString()} km</span>`
         : '';
       return `
       <div class="item">
         <div>
-          <div><strong>${x.type}</strong> · <span class="mut">${x.date}</span></div>
+          <div><strong>${[x.type, ...(Array.isArray(x.more) ? x.more : [])].map(esc).join(', ')}</strong> · <span class="mut">${esc(x.date)} ${esc(x.time)}</span></div>
+          ${x.place ? `<div class="mut">📍 ${esc(x.place)}</div>` : ''}
+          ${x.full === false ? '<div class="mut">Separuh tangki</div>' : ''}
           <div class="mut">Odo: ${x.km ? x.km.toLocaleString() + ' km' : '-'} · RM ${Number(x.cost||0).toFixed(2)}${literTxt}${pricePerLTxt}</div>
-          ${x.note ? `<div class="mut">${x.note}</div>` : ''}
-          <span class="badge">${isFuel ? 'Minyak' : 'Servis'}</span>${fuelBadge}
+          ${x.note ? `<div class="mut">${esc(x.note)}</div>` : ''}
+          <span class="badge">${isFuel ? 'Minyak' : SERVICES.includes(x.type) ? 'Servis' : esc(x.type)}</span>${fuelBadge}
         </div>
         <button class="del" onclick="delLog(${x.id})">Padam</button>
       </div>`;
@@ -301,8 +444,7 @@ function render() {
     : '<div class="mut" style="margin-top:8px">Belum ada rekod.</div>';
 }
 
-logDate.value = new Date().toISOString().slice(0, 10);
-toggleFuelField();
+showTab('home');
 render();
 
 if ('serviceWorker' in navigator) {
