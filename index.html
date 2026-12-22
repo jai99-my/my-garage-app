@@ -141,8 +141,8 @@
   </div>
 
   </div></div>
-  <div id="fabMenu" hidden onclick="this.hidden=true"><button onclick="openEntry('Odometer')"><span>Odometer</span><i style="background:#cddc39">🔢</i></button><button onclick="openEntry('Nota')"><span>Nota</span><i style="background:#ffeb3b">📝</i></button><button onclick="openEntry('Servis')"><span>Servis</span><i style="background:#2196f3">🔧</i></button><button onclick="openEntry('Alat Ganti')"><span>Alat ganti</span><i style="background:#8bc34a">🧰</i></button><button onclick="openEntry('Isi Minyak')"><span>Isi Minyak</span><i style="background:#ff9800">⛽</i></button></div>
-  <button id="fab" onclick="fabMenu.hidden=!fabMenu.hidden">＋</button>
+  <div id="fabMenu" hidden onclick="closeFab()"><button onclick="openEntry('Odometer')"><span>Odometer</span><i style="background:#cddc39">🔢</i></button><button onclick="openEntry('Nota')"><span>Nota</span><i style="background:#ffeb3b">📝</i></button><button onclick="openEntry('Servis')"><span>Servis</span><i style="background:#2196f3">🔧</i></button><button onclick="openEntry('Alat Ganti')"><span>Alat ganti</span><i style="background:#8bc34a">🧰</i></button><button onclick="openEntry('Isi Minyak')"><span>Isi Minyak</span><i style="background:#ff9800">⛽</i></button></div>
+  <button id="fab" onclick="toggleFab()">＋</button>
   <nav><button id="nav-home" onclick="showTab('home')">🏠<br>Utama</button><button id="nav-report" onclick="showTab('report')">📊<br>Laporan</button><button id="nav-remind" onclick="showTab('remind')">🔔<br>Peringatan</button><button id="nav-backup" onclick="showTab('backup')">💾<br>Backup</button></nav>
 
 <script>
@@ -246,6 +246,7 @@ function calcFuel(from) {
   else if (from === 'p' && p && t) logLiter.value = (t / p).toFixed(2);
 }
 function openEntry(cat) {
+  closeFab();
   logType.innerHTML = (cat === 'Servis' ? SERVICES : [cat]).map(x => `<option>${x}</option>`).join('');
   entryTitle.textContent = cat;
   if (cat === 'Servis') logType.value = 'Servis lain';
@@ -270,7 +271,20 @@ function showTab(name) {
     document.getElementById('tab-' + k).hidden = k !== name;
     document.getElementById('nav-' + k).classList.toggle('on', k === name);
   }
-  fab.hidden = name !== 'home'; fabMenu.hidden = true;
+  fab.hidden = name !== 'home';
+  closeFab();
+}
+function toggleFab() {
+  if (fabMenu.hidden) {
+    fabMenu.hidden = false;
+    fab.textContent = '×';
+  } else {
+    closeFab();
+  }
+}
+function closeFab() {
+  fabMenu.hidden = true;
+  fab.textContent = '＋';
 }
 
 function addLog() {
