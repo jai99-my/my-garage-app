@@ -88,7 +88,17 @@
   <div class="card">
     <strong>Purata Penggunaan Minyak</strong>
     <div class="kpi-grid" id="fuelKpi"></div>
-    <div class="mut" style="margin-top:8px" id="totalCost">Jumlah semua kos: RM 0.00</div>
+  </div>
+  <div class="card">
+    <strong>Ringkasan Kos Pemilikan</strong>
+    <div class="mut">Jumlah kos operasi yang direkodkan</div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="lbl">Kos operasi</div><div class="val" id="operatingCost">RM 0.00</div></div>
+      <div class="kpi"><div class="lbl">Harga beli</div><div class="val acc" id="purchaseCost">RM 0.00</div></div>
+      <div class="kpi"><div class="lbl">Harga jual</div><div class="val acc" id="saleIncome">RM 0.00</div></div>
+    </div>
+    <div class="alert" id="lifetimeCost">Kos bersih pemilikan: RM 0.00</div>
+    <div id="costBreakdown"></div>
   </div>
 
   </section>
@@ -131,7 +141,7 @@
   </div>
 
   </div></div>
-  <div id="fabMenu" hidden onclick="this.hidden=true"><button onclick="openEntry('Odometer')"><span>Odometer</span><i style="background:#cddc39">🔢</i></button><button onclick="openEntry('Nota')"><span>Nota</span><i style="background:#ffeb3b">📝</i></button><button onclick="openEntry('Servis')"><span>Servis</span><i style="background:#2196f3">🔧</i></button><button onclick="openEntry('Isi Minyak')"><span>Isi Minyak</span><i style="background:#ff9800">⛽</i></button></div>
+  <div id="fabMenu" hidden onclick="this.hidden=true"><button onclick="openEntry('Odometer')"><span>Odometer</span><i style="background:#cddc39">🔢</i></button><button onclick="openEntry('Nota')"><span>Nota</span><i style="background:#ffeb3b">📝</i></button><button onclick="openEntry('Servis')"><span>Servis</span><i style="background:#2196f3">🔧</i></button><button onclick="openEntry('Alat Ganti')"><span>Alat ganti</span><i style="background:#8bc34a">🧰</i></button><button onclick="openEntry('Isi Minyak')"><span>Isi Minyak</span><i style="background:#ff9800">⛽</i></button></div>
   <button id="fab" onclick="fabMenu.hidden=!fabMenu.hidden">＋</button>
   <nav><button id="nav-home" onclick="showTab('home')">🏠<br>Utama</button><button id="nav-report" onclick="showTab('report')">📊<br>Laporan</button><button id="nav-remind" onclick="showTab('remind')">🔔<br>Peringatan</button><button id="nav-backup" onclick="showTab('backup')">💾<br>Backup</button></nav>
 
@@ -379,6 +389,8 @@ function computeFuelStats(logs) {
   };
 }
 
+function money(n) { return 'RM ' + (Number(n) || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
 function render() {
   const c = state.car || {};
   summary.innerHTML = `${isImg(c.photo) ? `<img class="photo" src="${c.photo}">` : ''}
@@ -415,9 +427,21 @@ function render() {
     </div>
   `;
 
-  const sum = state.logs.reduce((a, b) => a + (b.type === 'Pendapatan' ? 0 : Number(b.cost) || 0), 0);
-  document.getElementById('totalCost').textContent =
-    `Jumlah semua kos: RM ${sum.toFixed(2)} · Rekod minyak: ${fuel.fuelCount}`;
+  const operating = state.logs.reduce((a, b) => a + (b.type === 'Pendapatan' ? 0 : Number(b.cost) || 0), 0);
+  const purchase = Number(c.buyPrice) || 0;
+  const sale = Number(c.sellPrice) || 0;
+  document.getElementById('operatingCost').textContent = money(operating);
+  document.getElementById('purchaseCost').textContent = money(purchase);
+  document.getElementById('saleIncome').textContent = money(sale);
+  document.getElementById('lifetimeCost').textContent = 'Kos bersih pemilikan (harga beli + kos operasi − harga jual): ' + money(purchase + operating - sale);
+  const categories = {};
+  state.logs.forEach(x => {
+    if (x.type === 'Pendapatan') return;
+    const key = x.type === 'Isi Minyak' ? 'Minyak' : SERVICES.includes(x.type) ? 'Servis' : x.type;
+    categories[key] = (categories[key] || 0) + (Number(x.cost) || 0);
+  });
+  document.getElementById('costBreakdown').innerHTML = Object.entries(categories).sort((a,b) => b[1]-a[1]).map(([k,v]) =>
+    `<div class="item"><span>${esc(k)}</span><strong>${money(v)}</strong></div>`).join('') || '<div class="mut" style="margin-top:8px">Belum ada perbelanjaan direkodkan.</div>';
 
   document.getElementById('logs').innerHTML = state.logs.length
     ? state.logs.map(x => {
