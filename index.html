@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>My Garage App</title>
   <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon-180.png">
   <meta name="theme-color" content="#0f172a">
   <style>
     :root { --bg:#0f172a; --card:#1e293b; --txt:#f8fafc; --mut:#94a3b8; --acc:#38bdf8; --ok:#22c55e; --warn:#f59e0b; }
@@ -70,9 +71,12 @@
   <h1>My Garage App</h1>
   <div class="mut">Rekod servis, minyak, cukai jalan & insurans (simpan lokal)</div>
 
+  <div class="card" id="corrupt" hidden>⚠️ Data lama rosak dan tak dapat dibaca. Ia masih disimpan.<button class="sec" onclick="saveCorrupt()">Muat turun salinan</button></div>
+
   <section id="tab-home">
   <div class="card">
     <div id="summary"></div>
+    <div id="homeAlerts"></div>
     <div class="row"><button onclick="openCar()">Edit Profil Kereta</button></div>
   </div>
 
@@ -154,16 +158,59 @@
 
 <script>
 const KEY = 'my_garage_v1';
-const state = clean(load());
+const state = clean({});
+let db, locked = true, busy = false;
 
-function load() {
-  try {
-    return JSON.parse(localStorage.getItem(KEY)) || {
-      car: { model:'', plate:'', km:0, nextKm:0, roadTax:'', insurance:'' },
-      logs: []
-    };
-  } catch { return { car:{}, logs:[] }; }
+function openDb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(KEY, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
 }
+function idb(mode, fn) {
+  return new Promise((res, rej) => {
+    const t = db.transaction('kv', mode), r = fn(t.objectStore('kv'));
+    t.oncomplete = () => res(r.result);
+    t.onerror = t.onabort = () => rej(t.error);
+  });
+}
+// Data lama dalam localStorage disalin ke IndexedDB, dan tak pernah dipadam atau ditindih
+async function init() {
+  try {
+    db = await openDb();
+    let data = await idb('readonly', s => s.get('state'));
+    if (data === undefined) {
+      const old = localStorage.getItem(KEY);
+      if (old !== null) {
+        try {
+          const d = JSON.parse(old);
+          if (!d || (!d.car && !d.logs)) throw 0;
+          data = clean(d);
+          await idb('readwrite', s => s.put(data, 'state'));
+        } catch (e) {
+          if (data) throw e;
+          corrupt.hidden = false;
+        }
+      }
+    }
+    if (data) Object.assign(state, clean(data));
+    locked = false;
+    navigator.storage?.persist?.();
+  } catch {
+    alert('Storan tak boleh dibuka. Tutup app dan cuba lagi. Data lama tak diusik.');
+  }
+  render();
+}
+function saveCorrupt() { download(localStorage.getItem(KEY), 'my-garage-data-rosak.txt'); }
+function download(text, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text]));
+  a.download = name;
+  a.click();
+}
+
 // Tapis data dari storan / fail backup supaya jenisnya betul
 function clean(data) {
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
@@ -190,9 +237,10 @@ function clean(data) {
   });
   return { car, logs };
 }
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); }
-  catch { alert('Storan penuh. Buang sebahagian gambar.'); return false; }
+async function save() {
+  if (locked) { alert('Storan belum sedia. Buka semula app.'); return false; }
+  try { await idb('readwrite', s => s.put(state, 'state')); }
+  catch { alert('Gagal simpan. Storan mungkin penuh.'); return false; }
   render(); return true;
 }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => '&#' + m.charCodeAt(0) + ';'); }
@@ -213,6 +261,7 @@ fields.innerHTML = FIELDS.map(([title, list]) => (title ? `<h3>${title}</h3>` : 
 
 let draft;
 function openCar() {
+  opened();
   draft = JSON.parse(JSON.stringify(state.car || {}));
   draft.details = draft.details || []; draft.docs = draft.docs || [];
   carForm.reset();
@@ -220,13 +269,13 @@ function openCar() {
   drawMedia(); drawDetails();
   carScreen.hidden = false; carScreen.scrollTop = 0;
 }
-function closeCar() { carScreen.hidden = true; }
-function saveCar() {
+function closeCar() { dismiss(); }
+async function saveCar() {
   for (const el of carForm.elements) if (el.name) draft[el.name] = el.value.trim();
   draft.km = Number(draft.km || 0); draft.nextKm = Number(draft.nextKm || 0);
   draft.details = draft.details.filter(d => d.k || d.v);
   const old = state.car; state.car = draft;
-  if (save()) closeCar(); else state.car = old;
+  if (await save()) closeCar(); else state.car = old;
 }
 function drawMedia() {
   photoBox.innerHTML = isImg(draft.photo) ? `<img class="photo" src="${draft.photo}">` : '';
@@ -301,6 +350,7 @@ function editLog(id) {
   toggleFuelField();
 }
 function openEntry(cat) {
+  opened();
   editingId = null;
   closeFab();
   logType.innerHTML = (cat === 'Servis' ? SERVICES : [cat]).map(x => `<option>${x}</option>`).join('');
@@ -322,7 +372,19 @@ function openEntry(cat) {
   toggleFuelField();
   entryScreen.hidden = false;
 }
-function closeEntry() { entryScreen.hidden = true; }
+function closeEntry() { dismiss(); }
+
+let dirty = false;
+function opened() { dirty = false; if (!history.state?.o) history.pushState({ o: 1 }, ''); }
+function shut() { carScreen.hidden = entryScreen.hidden = true; }
+function dismiss() { shut(); if (history.state?.o) history.back(); }
+history.replaceState(null, '');
+addEventListener('popstate', () => {
+  const open = !carScreen.hidden || !entryScreen.hidden;
+  if (open && dirty && !confirm('Buang perubahan?')) return history.pushState({ o: 1 }, '');
+  shut();
+});
+for (const el of [carScreen, entryScreen]) for (const ev of ['input', 'change']) el.addEventListener(ev, () => dirty = true);
 function showTab(name) {
   for (const k of ['home','report','remind','backup']) {
     document.getElementById('tab-' + k).hidden = k !== name;
@@ -344,7 +406,8 @@ function closeFab() {
   fab.textContent = '＋';
 }
 
-function addLog() {
+async function addLog() {
+  if (busy) return;
   if (!logDate.value) return alert('Pilih tarikh dulu.');
   const isFuel = logType.value === 'Isi Minyak';
   const kmVal = Number(logKm.value || 0);
@@ -383,8 +446,10 @@ function addLog() {
   }
 
   state.logs.sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`));
-  if (save()) closeEntry();
+  busy = true;
+  if (await save()) closeEntry();
   else Object.assign(state, JSON.parse(backup));
+  busy = false;
 }
 
 // Buang rekod dan undur odometer jika bacaan semasa datang dari rekod itu
@@ -407,18 +472,15 @@ function delLog(id) {
 }
 
 function exportData() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'my-garage-backup.json';
-  a.click();
+  if (locked) return alert('Storan belum sedia.');
+  download(JSON.stringify(state, null, 2), 'my-garage-backup.json');
 }
 
 function importData(e) {
   const file = e.target.files[0];
   if (!file) return;
   const r = new FileReader();
-  r.onload = () => {
+  r.onload = async () => {
     try {
       const raw = JSON.parse(r.result);
       if (!raw || !Array.isArray(raw.logs) || !raw.car || typeof raw.car !== 'object') {
@@ -428,7 +490,7 @@ function importData(e) {
       if (!confirm(`Ganti data sekarang (${state.logs.length} rekod) dengan data dari fail (${data.logs.length} rekod)? Profil kereta pun akan diganti.`)) return;
       const backup = JSON.stringify(state);
       Object.assign(state, data);
-      if (!save()) Object.assign(state, JSON.parse(backup));
+      if (!await save()) Object.assign(state, JSON.parse(backup));
     } catch { alert('Fail JSON tak sah.'); }
   };
   r.readAsText(file);
@@ -501,6 +563,11 @@ function render() {
   const ins = daysLeft(c.insurance);
   if (ins !== null) alerts.push(ins < 0 ? `⚠️ Insurans tamat ${Math.abs(ins)} hari lalu` : `🛡️ Insurans: ${ins} hari lagi`);
   document.getElementById('alerts').innerHTML = alerts.map(a => `<div class="alert">${a}</div>`).join('');
+
+  const urgent = alerts.filter((a) => a.startsWith('⚠️'));
+  for (const [label, d] of [['Cukai jalan', rt], ['Insurans', ins]])
+    if (d !== null && d >= 0 && d <= 30) urgent.push(`⚠️ ${label} tamat ${d ? d + ' hari lagi' : 'hari ini'}`);
+  homeAlerts.innerHTML = urgent.map(a => `<div class="alert">${a}</div>`).join('');
 
   const fuel = computeFuelStats(state.logs);
   const operating = state.logs.reduce((a, b) => a + (b.type === 'Pendapatan' ? 0 : Number(b.cost) || 0), 0);
@@ -624,7 +691,7 @@ function drawStats() {
 }
 
 showTab('home');
-render();
+init();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
