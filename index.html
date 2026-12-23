@@ -161,6 +161,17 @@
 
 <script>
 const KEY = 'my_garage_v1';
+const GROUPS = {
+  'Engine & Fluids': ['Engine Oil Change','Engine Oil Filter Replacement','Engine Air Filter Replacement','Transmission Fluid Change','Transmission Filter Replacement','Fuel Filter Replacement','Coolant Flush','Spark Plug Replacement','Timing Belt Replacement','Fan Belt Replacement'],
+  'Brakes & Tires': ['Brake Fluid Change','Brake Pad Replacement','Tire Replacement','Wheel Alignment & Balancing'],
+  'AC & Care': ['Cabin Air Filter Replacement','AC Service / Refrigerant Recharge','Car Wash & Polish','Wiper Blade Replacement'],
+  'Electrical, Suspension & Inspection': ['Battery Replacement','Bulb / Light Replacement','Suspension / Absorber / Mounting Service','Routine Inspection'],
+  'Miscellaneous': ['Repairs','Other']
+};
+const RENAME = { 'Minyak Enjin': 'Engine Oil Change', 'Penapis Minyak': 'Engine Oil Filter Replacement', 'Penapis Udara': 'Engine Air Filter Replacement',
+  'Minyak Gear': 'Transmission Fluid Change', 'Minyak Brek': 'Brake Fluid Change', 'Tukar Tayar': 'Tire Replacement', 'Alignment': 'Wheel Alignment & Balancing',
+  'Bateri': 'Battery Replacement', 'Cuci Kereta': 'Car Wash & Polish', 'Pemeriksaan': 'Routine Inspection', 'Pembaikan lain': 'Repairs', 'Servis lain': 'Other', 'Lain-lain': 'Other' };
+const rename = n => Object.hasOwn(RENAME, n) ? RENAME[n] : n;
 const state = clean({});
 let db, locked = true, busy = false;
 
@@ -226,17 +237,6 @@ function clean(data) {
   return main;
 }
 function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-const GROUPS = {
-  'Engine & Fluids': ['Engine Oil Change','Engine Oil Filter Replacement','Engine Air Filter Replacement','Transmission Fluid Change','Transmission Filter Replacement','Fuel Filter Replacement','Coolant Flush','Spark Plug Replacement','Timing Belt Replacement','Fan Belt Replacement'],
-  'Brakes & Tires': ['Brake Fluid Change','Brake Pad Replacement','Tire Replacement','Wheel Alignment & Balancing'],
-  'AC & Care': ['Cabin Air Filter Replacement','AC Service / Refrigerant Recharge','Car Wash & Polish','Wiper Blade Replacement'],
-  'Electrical, Suspension & Inspection': ['Battery Replacement','Bulb / Light Replacement','Suspension / Absorber / Mounting Service','Routine Inspection'],
-  'Miscellaneous': ['Repairs','Other']
-};
-const RENAME = { 'Minyak Enjin': 'Engine Oil Change', 'Penapis Minyak': 'Engine Oil Filter Replacement', 'Penapis Udara': 'Engine Air Filter Replacement',
-  'Minyak Gear': 'Transmission Fluid Change', 'Minyak Brek': 'Brake Fluid Change', 'Tukar Tayar': 'Tire Replacement', 'Alignment': 'Wheel Alignment & Balancing',
-  'Bateri': 'Battery Replacement', 'Cuci Kereta': 'Car Wash & Polish', 'Pemeriksaan': 'Routine Inspection', 'Pembaikan lain': 'Repairs', 'Servis lain': 'Other', 'Lain-lain': 'Other' };
-const rename = n => Object.hasOwn(RENAME, n) ? RENAME[n] : n;
 function DEFAULT_PLAN() {
   const gap = { 'Engine Oil Change': [5000, 6], 'Engine Oil Filter Replacement': [10000, 12], 'Engine Air Filter Replacement': [20000, 12],
     'Transmission Fluid Change': [40000, 24], 'Brake Fluid Change': [40000, 24], 'Tire Replacement': [40000, 48], 'Battery Replacement': [0, 18] };
