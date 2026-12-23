@@ -73,6 +73,8 @@
 
   <div class="card" id="corrupt" hidden>⚠️ Data lama rosak dan tak dapat dibaca. Ia masih disimpan.<button class="sec" onclick="saveCorrupt()">Muat turun salinan</button></div>
 
+  <div class="row"><select id="carSel" onchange="switchCar(this.value)" aria-label="Pilih kereta"></select><button class="sec" style="width:auto;white-space:nowrap" onclick="addCar()">＋ Kereta</button></div>
+
   <section id="tab-home">
   <div class="card">
     <div id="summary"></div>
@@ -90,6 +92,7 @@
       <label>Nota<textarea name="notes" rows="3"></textarea></label>
       <h3>Dokumen</h3><div id="docs" class="thumbs"></div>
       <div class="row"><label class="pick">📷 Kamera<input type="file" accept="image/*" capture="environment" onchange="pick(event,'doc')"></label><label class="pick">＋ Gambar<input type="file" accept="image/*" onchange="pick(event,'doc')"></label></div>
+      <div class="row"><button type="button" class="del" style="width:100%" onclick="delCar()">Padam kereta ini</button></div>
     </form>
   </div>
 
@@ -213,6 +216,17 @@ function download(text, name) {
 
 // Tapis data dari storan / fail backup supaya jenisnya betul
 function clean(data) {
+  const main = cleanCar(data);
+  main.others = (Array.isArray(data?.others) ? data.others : []).map(cleanCar);
+  const ids = new Set();
+  for (const g of [main, ...main.others]) {
+    while (!g.car.id || ids.has(g.car.id)) g.car.id = newId();
+    ids.add(g.car.id);
+  }
+  return main;
+}
+function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function cleanCar(data) {
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const arr = v => Array.isArray(v) ? v : [];
   const str = v => typeof v === 'string' || typeof v === 'number' ? String(v) : '';
@@ -268,6 +282,40 @@ function openCar() {
   for (const el of carForm.elements) if (el.name && draft[el.name]) el.value = draft[el.name];
   drawMedia(); drawDetails();
   carScreen.hidden = false; carScreen.scrollTop = 0;
+}
+function carName(c) { return c.name || c.model || c.plate || 'Kereta saya'; }
+async function change(fn) {
+  if (busy) return false;
+  busy = true;
+  const before = { car: state.car, logs: state.logs, others: [...state.others] };
+  fn();
+  const ok = await save();
+  if (!ok) Object.assign(state, before);
+  busy = false;
+  render();
+  return ok;
+}
+function activate(g) { state.car = g.car; state.logs = g.logs; }
+function switchCar(id) {
+  const i = state.others.findIndex(g => g.car.id === id);
+  if (i < 0) return;
+  return change(() => {
+    const g = state.others[i];
+    state.others[i] = { car: state.car, logs: state.logs };
+    activate(g);
+  });
+}
+async function addCar() {
+  const ok = await change(() => {
+    state.others.push({ car: state.car, logs: state.logs });
+    activate(clean({}));
+  });
+  if (ok) openCar();
+}
+async function delCar() {
+  if (!state.others.length) return alert('Ini satu-satunya kereta, tak boleh dipadam.');
+  if (!confirm(`Padam ${carName(state.car)} bersama ${state.logs.length} rekod?`)) return;
+  if (await change(() => activate(state.others.pop()))) dismiss();
 }
 function closeCar() { dismiss(); }
 async function saveCar() {
@@ -487,7 +535,8 @@ function importData(e) {
         return alert('Ini bukan fail backup My Garage.');
       }
       const data = clean(raw);
-      if (!confirm(`Ganti data sekarang (${state.logs.length} rekod) dengan data dari fail (${data.logs.length} rekod)? Profil kereta pun akan diganti.`)) return;
+      const tally = s => `${s.others.length + 1} kereta, ${[s, ...s.others].reduce((n, g) => n + g.logs.length, 0)} rekod`;
+      if (!confirm(`Ganti SEMUA data sekarang (${tally(state)}) dengan data dari fail (${tally(data)})?`)) return;
       const backup = JSON.stringify(state);
       Object.assign(state, data);
       if (!await save()) Object.assign(state, JSON.parse(backup));
@@ -564,10 +613,19 @@ function render() {
   if (ins !== null) alerts.push(ins < 0 ? `⚠️ Insurans tamat ${Math.abs(ins)} hari lalu` : `🛡️ Insurans: ${ins} hari lagi`);
   document.getElementById('alerts').innerHTML = alerts.map(a => `<div class="alert">${a}</div>`).join('');
 
-  const urgent = alerts.filter((a) => a.startsWith('⚠️'));
-  for (const [label, d] of [['Cukai jalan', rt], ['Insurans', ins]])
-    if (d !== null && d >= 0 && d <= 30) urgent.push(`⚠️ ${label} tamat ${d ? d + ' hari lagi' : 'hari ini'}`);
-  homeAlerts.innerHTML = urgent.map(a => `<div class="alert">${a}</div>`).join('');
+  const cars = [c, ...state.others.map(g => g.car)].sort((x, y) => String(x.id).localeCompare(String(y.id)));
+  carSel.innerHTML = cars.map(k => `<option value="${esc(k.id)}">🚗 ${esc(carName(k))}</option>`).join('');
+  carSel.value = c.id;
+  const urgent = cars.flatMap(k => {
+    const list = [];
+    if (k.nextKm && k.km && k.km >= k.nextKm) list.push('Servis melepasi had');
+    for (const [label, date] of [['Cukai jalan', k.roadTax], ['Insurans', k.insurance]]) {
+      const d = daysLeft(date);
+      if (d !== null && d <= 30) list.push(label + (d < 0 ? ` tamat ${-d} hari lalu` : d ? ` tamat ${d} hari lagi` : ' tamat hari ini'));
+    }
+    return list.map(t => `⚠️ ${cars.length > 1 ? esc(carName(k)) + ': ' : ''}${t}`);
+  });
+  homeAlerts.innerHTML = urgent.map(x => `<div class="alert">${x}</div>`).join('');
 
   const fuel = computeFuelStats(state.logs);
   const operating = state.logs.reduce((a, b) => a + (b.type === 'Pendapatan' ? 0 : Number(b.cost) || 0), 0);
