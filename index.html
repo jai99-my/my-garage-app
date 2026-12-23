@@ -116,7 +116,7 @@
     <div class="alert" id="lifetimeCost"></div>
   </div>
   </section>
-  <section id="tab-remind" hidden><div class="card"><strong>Peringatan</strong><div id="alerts"></div></div></section>
+  <section id="tab-remind" hidden><div class="card"><strong>Peringatan</strong><div id="alerts"></div></div><div class="card"><strong>Jadual Servis</strong><p class="mut">Selang ni contoh saja, ikut buku servis kereta kau. Isi 0 kalau tak berkenaan.</p><div id="plan"></div><button class="sec" onclick="addPlan()">＋ Item</button></div></section>
   <section id="tab-backup" hidden><div class="card"><strong>Backup Data</strong>
     <div class="row">
       <button class="sec" onclick="exportData()">Export JSON</button>
@@ -226,6 +226,10 @@ function clean(data) {
   return main;
 }
 function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function DEFAULT_PLAN() {
+  return [['Minyak Enjin', 5000, 6], ['Penapis Minyak / Udara', 10000, 12], ['Minyak Gear / Brek', 40000, 24], ['Tukar Tayar', 40000, 48], ['Bateri', 0, 18]]
+    .map(([name, km, months]) => ({ name, km, months }));
+}
 function cleanCar(data) {
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const arr = v => Array.isArray(v) ? v : [];
@@ -237,6 +241,7 @@ function cleanCar(data) {
   car.km = num(c.km); car.nextKm = num(c.nextKm);
   car.docs = arr(c.docs).filter(isImg);
   car.details = arr(c.details).map(d => ({ k: str(obj(d).k), v: str(obj(d).v) }));
+  car.plan = (Array.isArray(c.plan) ? c.plan : DEFAULT_PLAN()).map(p => ({ name: str(obj(p).name), km: num(obj(p).km), months: num(obj(p).months), lastKm: num(obj(p).lastKm), lastDate: str(obj(p).lastDate) })).filter(p => p.name);
   const used = new Set();
   let next = Date.now();
   const logs = arr(obj(data).logs).filter(x => x && typeof x === 'object').map(x => {
@@ -401,7 +406,7 @@ function openEntry(cat) {
   opened();
   editingId = null;
   closeFab();
-  logType.innerHTML = (cat === 'Servis' ? SERVICES : [cat]).map(x => `<option>${x}</option>`).join('');
+  logType.innerHTML = (cat === 'Servis' ? [...new Set([...SERVICES, ...state.car.plan.map(p => p.name)])] : [cat]).map(x => `<option>${esc(x)}</option>`).join('');
   entryTitle.textContent = cat;
   if (cat === 'Servis') logType.value = 'Servis lain';
   moreServices.innerHTML = '';
@@ -593,6 +598,56 @@ function computeFuelStats(logs) {
 
 function money(n) { return 'RM ' + (Number(n) || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
+function addMonths(date, n) {
+  const [y, m, d] = date.split('-').map(Number);
+  const last = new Date(y, m - 1 + n + 1, 0);
+  const x = new Date(last.getFullYear(), last.getMonth(), Math.min(d, last.getDate()));
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}
+// Servis terakhir: rekod terbaru yang sepadan, atau isian manual kalau lebih baru
+function planStatus(p, car, logs) {
+  const log = logs.filter(x => [x.type, ...x.more].includes(p.name)).sort((a, b) => b.date.localeCompare(a.date) || b.km - a.km)[0];
+  const last = log && log.date >= p.lastDate ? { date: log.date, km: log.km } : { date: p.lastDate, km: p.lastKm };
+  const km = p.km && last.km && car.km ? last.km + p.km - car.km : null;
+  const date = p.months && last.date ? addMonths(last.date, p.months) : '';
+  const days = date ? daysLeft(date) : null;
+  const due = (km !== null && km <= 0) || (days !== null && days <= 0);
+  const soon = due || (km !== null && km <= 500) || (days !== null && days <= 30);
+  const parts = [];
+  if (km !== null) parts.push(km > 0 ? `${km} km lagi` : `lebih ${-km} km`);
+  if (date) parts.push(days > 0 ? `sebelum ${date}` : `patut dibuat ${date}`);
+  return { due, soon, text: parts.join(' / ') || 'Belum ada rekod' };
+}
+function renderPlan() {
+  const open = [...plan.querySelectorAll('details[open]')].map(d => d.dataset.key);
+  const field = (i, k, label, type, v) => `<label>${label}</label><input type="${type}" value="${esc(v || '')}" onchange="setPlan(${i},'${k}',this.value)">`;
+  plan.innerHTML = state.car.plan.map((p, i) => {
+    const s = planStatus(p, state.car, state.logs), key = state.car.id + p.name;
+    return `<details data-key="${esc(key)}" ${open.includes(key) ? 'open' : ''}><summary>${s.due ? '🔴' : s.soon ? '🟠' : '⚪'} <strong>${esc(p.name)}</strong> · <span class="mut">${s.text}</span></summary>
+      ${field(i, 'km', 'Setiap (km)', 'number', p.km)}${field(i, 'months', 'Setiap (bulan)', 'number', p.months)}
+      ${field(i, 'lastDate', 'Kali terakhir (tarikh)', 'date', p.lastDate)}${field(i, 'lastKm', 'Kali terakhir (km)', 'number', p.lastKm)}
+      <button class="del" onclick="delPlan(${i})">Buang item</button></details>`;
+  }).join('');
+  const multi = state.others.length > 0;
+  for (const g of [state, ...state.others])
+    for (const p of g.car.plan) {
+      const s = planStatus(p, g.car, g.logs);
+      if (s.soon) homeAlerts.innerHTML += `<div class="alert">⚠️ ${multi ? esc(carName(g.car)) + ': ' : ''}${esc(p.name)}: ${s.text}</div>`;
+    }
+}
+function savePlan(list) { return change(() => state.car = { ...state.car, plan: list }); }
+function setPlan(i, k, v) {
+  return savePlan(state.car.plan.map((p, n) => n === i ? { ...p, [k]: k === 'lastDate' ? v : Math.max(0, Number(v) || 0) } : p));
+}
+function delPlan(i) {
+  if (confirm(`Buang ${state.car.plan[i].name}?`)) savePlan(state.car.plan.filter((_, n) => n !== i));
+}
+function addPlan() {
+  const name = prompt('Nama item servis')?.trim();
+  if (!name) return;
+  if (state.car.plan.some(p => p.name === name)) return alert('Item dah ada.');
+  savePlan([...state.car.plan, { name, km: 0, months: 0, lastKm: 0, lastDate: '' }]);
+}
 function render() {
   const c = state.car || {};
   summary.innerHTML = `${isImg(c.photo) ? `<img class="photo" src="${c.photo}">` : ''}
@@ -626,6 +681,7 @@ function render() {
     return list.map(t => `⚠️ ${cars.length > 1 ? esc(carName(k)) + ': ' : ''}${t}`);
   });
   homeAlerts.innerHTML = urgent.map(x => `<div class="alert">${x}</div>`).join('');
+  renderPlan();
 
   const fuel = computeFuelStats(state.logs);
   const operating = state.logs.reduce((a, b) => a + (b.type === 'Pendapatan' ? 0 : Number(b.cost) || 0), 0);
