@@ -226,9 +226,22 @@ function clean(data) {
   return main;
 }
 function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+const GROUPS = {
+  'Engine & Fluids': ['Engine Oil Change','Engine Oil Filter Replacement','Engine Air Filter Replacement','Transmission Fluid Change','Transmission Filter Replacement','Fuel Filter Replacement','Coolant Flush','Spark Plug Replacement','Timing Belt Replacement','Fan Belt Replacement'],
+  'Brakes & Tires': ['Brake Fluid Change','Brake Pad Replacement','Tire Replacement','Wheel Alignment & Balancing'],
+  'AC & Care': ['Cabin Air Filter Replacement','AC Service / Refrigerant Recharge','Car Wash & Polish','Wiper Blade Replacement'],
+  'Electrical, Suspension & Inspection': ['Battery Replacement','Bulb / Light Replacement','Suspension / Absorber / Mounting Service','Routine Inspection'],
+  'Miscellaneous': ['Repairs','Other']
+};
+const RENAME = { 'Minyak Enjin': 'Engine Oil Change', 'Penapis Minyak': 'Engine Oil Filter Replacement', 'Penapis Udara': 'Engine Air Filter Replacement',
+  'Minyak Gear': 'Transmission Fluid Change', 'Minyak Brek': 'Brake Fluid Change', 'Tukar Tayar': 'Tire Replacement', 'Alignment': 'Wheel Alignment & Balancing',
+  'Bateri': 'Battery Replacement', 'Cuci Kereta': 'Car Wash & Polish', 'Pemeriksaan': 'Routine Inspection', 'Pembaikan lain': 'Repairs', 'Servis lain': 'Other', 'Lain-lain': 'Other' };
+const rename = n => Object.hasOwn(RENAME, n) ? RENAME[n] : n;
 function DEFAULT_PLAN() {
-  return [['Minyak Enjin', 5000, 6], ['Penapis Minyak', 10000, 12], ['Penapis Udara', 20000, 12], ['Minyak Gear', 40000, 24], ['Minyak Brek', 40000, 24], ['Tukar Tayar', 40000, 48], ['Bateri', 0, 18]]
-    .map(([name, km, months]) => ({ name, km, months }));
+  const gap = { 'Engine Oil Change': [5000, 6], 'Engine Oil Filter Replacement': [10000, 12], 'Engine Air Filter Replacement': [20000, 12],
+    'Transmission Fluid Change': [40000, 24], 'Brake Fluid Change': [40000, 24], 'Tire Replacement': [40000, 48], 'Battery Replacement': [0, 18] };
+  const skip = ['Car Wash & Polish', 'Repairs', 'Other'];
+  return Object.values(GROUPS).flat().filter(n => !skip.includes(n)).map(name => ({ name, km: gap[name]?.[0] || 0, months: gap[name]?.[1] || 0 }));
 }
 function cleanCar(data) {
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
@@ -245,15 +258,20 @@ function cleanCar(data) {
     const two = { 'Penapis Minyak / Udara': ['Penapis Minyak', 'Penapis Udara'], 'Minyak Gear / Brek': ['Minyak Gear', 'Minyak Brek'] }[obj(p).name];
     return two ? two.map(name => ({ ...p, name })) : [p];
   }).map(p => ({ name: str(obj(p).name), km: num(obj(p).km), months: num(obj(p).months), lastKm: num(obj(p).lastKm), lastDate: str(obj(p).lastDate) })).filter(p => p.name);
+  car.plan.forEach(p => p.name = rename(p.name));
+  if (car.planV !== '2') {
+    car.plan.push(...DEFAULT_PLAN().filter(d => !car.plan.some(p => p.name === d.name)).map(d => ({ ...d, lastKm: 0, lastDate: '' })));
+    car.planV = '2';
+  }
   const used = new Set();
   let next = Date.now();
   const logs = arr(obj(data).logs).filter(x => x && typeof x === 'object').map(x => {
     let id = num(x.id);
     while (!id || used.has(id)) id = next++;
     used.add(id);
-    const log = { id, date: str(x.date), time: str(x.time), place: str(x.place), type: str(x.type), note: str(x.note),
+    const log = { id, date: str(x.date), time: str(x.time), place: str(x.place), type: rename(str(x.type)), note: str(x.note),
       km: num(x.km), cost: num(x.cost), liter: num(x.liter), price: num(x.price),
-      full: x.full !== false, more: arr(x.more).map(str) };
+      full: x.full !== false, more: arr(x.more).map(str).map(rename) };
     if (x.prevKm !== undefined) log.prevKm = num(x.prevKm);
     return log;
   });
@@ -358,14 +376,15 @@ function pick(e, kind) {
   img.src = url;
 }
 
-const SERVICES = ['Cuci Kereta','Minyak Enjin','Penapis Minyak','Penapis Udara','Minyak Gear','Minyak Brek','Tukar Tayar','Alignment','Bateri','Pemeriksaan','Pembaikan lain','Servis lain','Lain-lain'];
+const SERVICES = Object.values(GROUPS).flat();
+const isService = t => SERVICES.includes(t) || / \/ (Brek|Udara)$|^Tayar \/ Alignment$/.test(t) || state.car.plan.some(p => p.name === t);
 function setOpt(sel, v) {
   if (![...sel.options].some(o => o.value === v)) sel.add(new Option(v, v));
   sel.value = v;
 }
 function addService() {
   const s = document.createElement('select');
-  s.innerHTML = logType.innerHTML; s.value = 'Servis lain';
+  s.innerHTML = logType.innerHTML; s.value = 'Other';
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'del'; b.textContent = 'Buang';
   const d = document.createElement('div');
@@ -396,7 +415,7 @@ function calcFuel(from) {
 function editLog(id) {
   const x = state.logs.find(l => l.id === id);
   if (!x) return;
-  openEntry(SERVICES.includes(x.type) ? 'Servis' : x.type);
+  openEntry(isService(x.type) ? 'Servis' : x.type);
   editingId = id;
   entryTitle.textContent = 'Edit: ' + entryTitle.textContent;
   setOpt(logType, x.type);
@@ -413,9 +432,12 @@ function openEntry(cat) {
   opened();
   editingId = null;
   closeFab();
-  logType.innerHTML = (cat === 'Servis' ? [...new Set([...SERVICES, ...state.car.plan.map(p => p.name)])] : [cat]).map(x => `<option>${esc(x)}</option>`).join('');
+  const opts = list => list.map(x => `<option>${esc(x)}</option>`).join('');
+  const own = state.car.plan.map(p => p.name).filter(n => !SERVICES.includes(n));
+  logType.innerHTML = cat !== 'Servis' ? opts([cat]) : Object.entries(GROUPS).map(([g, list]) =>
+    `<optgroup label="${esc(g)}">${opts(g === 'Miscellaneous' ? [...own, ...list] : list)}</optgroup>`).join('');
   entryTitle.textContent = cat;
-  if (cat === 'Servis') logType.value = 'Servis lain';
+  if (cat === 'Servis') logType.value = 'Other';
   moreServices.innerHTML = '';
   const odo = cat === 'Odometer';
   logType.parentElement.hidden = cat !== 'Servis';
@@ -722,7 +744,7 @@ function render() {
           ${x.full === false ? '<div class="mut">Separuh tangki</div>' : ''}
           <div class="mut">Odo: ${x.km ? x.km.toLocaleString() + ' km' : '-'} · RM ${Number(x.cost||0).toFixed(2)}${literTxt}${pricePerLTxt}</div>
           ${x.note ? `<div class="mut">${esc(x.note)}</div>` : ''}
-          <span class="badge">${isFuel ? 'Minyak' : SERVICES.includes(x.type) ? 'Servis' : esc(x.type)}</span>${fuelBadge}
+          <span class="badge">${isFuel ? 'Minyak' : isService(x.type) ? 'Servis' : esc(x.type)}</span>${fuelBadge}
         </div>
         <div><button class="sec edit" onclick="editLog(${x.id})">Edit</button><button class="del" onclick="delLog(${x.id})">Padam</button></div>
       </div>`;
@@ -795,7 +817,7 @@ function drawStats() {
           ['RM/km', num(tripCost / dist)], ['km/RM', num(dist / tripCost)]]));
   } else {
     const span = logs.length ? (now - new Date(logs[0].date)) / DAY + 1 : 1;
-    const group = x => x.type === 'Isi Minyak' ? 'Minyak' : SERVICES.includes(x.type) ? 'Servis' : 'Perbelanjaan';
+    const group = x => x.type === 'Isi Minyak' ? 'Minyak' : isService(x.type) ? 'Servis' : 'Perbelanjaan';
     const rows = ['Minyak', 'Perbelanjaan', 'Servis'].map(g => [g, sum(logs.filter(x => group(x) === g).map(x => x.cost))]);
     rows.push(['Jumlah', sum(logs.map(x => x.cost))]);
     let total = 0;
