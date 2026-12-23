@@ -227,7 +227,7 @@ function clean(data) {
 }
 function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function DEFAULT_PLAN() {
-  return [['Minyak Enjin', 5000, 6], ['Penapis Minyak / Udara', 10000, 12], ['Minyak Gear / Brek', 40000, 24], ['Tukar Tayar', 40000, 48], ['Bateri', 0, 18]]
+  return [['Minyak Enjin', 5000, 6], ['Penapis Minyak', 10000, 12], ['Penapis Udara', 20000, 12], ['Minyak Gear', 40000, 24], ['Minyak Brek', 40000, 24], ['Tukar Tayar', 40000, 48], ['Bateri', 0, 18]]
     .map(([name, km, months]) => ({ name, km, months }));
 }
 function cleanCar(data) {
@@ -241,7 +241,10 @@ function cleanCar(data) {
   car.km = num(c.km); car.nextKm = num(c.nextKm);
   car.docs = arr(c.docs).filter(isImg);
   car.details = arr(c.details).map(d => ({ k: str(obj(d).k), v: str(obj(d).v) }));
-  car.plan = (Array.isArray(c.plan) ? c.plan : DEFAULT_PLAN()).map(p => ({ name: str(obj(p).name), km: num(obj(p).km), months: num(obj(p).months), lastKm: num(obj(p).lastKm), lastDate: str(obj(p).lastDate) })).filter(p => p.name);
+  car.plan = (Array.isArray(c.plan) ? c.plan : DEFAULT_PLAN()).flatMap(p => {
+    const two = { 'Penapis Minyak / Udara': ['Penapis Minyak', 'Penapis Udara'], 'Minyak Gear / Brek': ['Minyak Gear', 'Minyak Brek'] }[obj(p).name];
+    return two ? two.map(name => ({ ...p, name })) : [p];
+  }).map(p => ({ name: str(obj(p).name), km: num(obj(p).km), months: num(obj(p).months), lastKm: num(obj(p).lastKm), lastDate: str(obj(p).lastDate) })).filter(p => p.name);
   const used = new Set();
   let next = Date.now();
   const logs = arr(obj(data).logs).filter(x => x && typeof x === 'object').map(x => {
@@ -355,7 +358,11 @@ function pick(e, kind) {
   img.src = url;
 }
 
-const SERVICES = ['Cuci Kereta','Tukar Tayar','Minyak Enjin','Pemeriksaan','Penapis Minyak / Udara','Minyak Gear / Brek','Tayar / Alignment','Pembaikan lain','Servis lain','Lain-lain'];
+const SERVICES = ['Cuci Kereta','Minyak Enjin','Penapis Minyak','Penapis Udara','Minyak Gear','Minyak Brek','Tukar Tayar','Alignment','Bateri','Pemeriksaan','Pembaikan lain','Servis lain','Lain-lain'];
+function setOpt(sel, v) {
+  if (![...sel.options].some(o => o.value === v)) sel.add(new Option(v, v));
+  sel.value = v;
+}
 function addService() {
   const s = document.createElement('select');
   s.innerHTML = logType.innerHTML; s.value = 'Servis lain';
@@ -392,8 +399,8 @@ function editLog(id) {
   openEntry(SERVICES.includes(x.type) ? 'Servis' : x.type);
   editingId = id;
   entryTitle.textContent = 'Edit: ' + entryTitle.textContent;
-  logType.value = x.type;
-  for (const t of x.more) { addService(); moreServices.lastElementChild.querySelector('select').value = t; }
+  setOpt(logType, x.type);
+  for (const t of x.more) { addService(); setOpt(moreServices.lastElementChild.querySelector('select'), t); }
   logDate.value = x.date; logTime.value = x.time;
   logPlace.value = x.place; logNote.value = x.note;
   logKm.value = x.km || ''; logCost.value = x.cost || '';
@@ -616,18 +623,23 @@ function planStatus(p, car, logs) {
   const parts = [];
   if (km !== null) parts.push(km > 0 ? `${km} km lagi` : `lebih ${-km} km`);
   if (date) parts.push(days > 0 ? `sebelum ${date}` : `patut dibuat ${date}`);
-  return { due, soon, text: parts.join(' / ') || 'Belum ada rekod' };
+  const has = !!(log || p.lastDate || p.lastKm);
+  return { due, soon, has, text: parts.join(' / ') || (has ? `terakhir ${last.date || last.km + ' km'}` : 'Belum ada rekod') };
 }
 function renderPlan() {
   const open = [...plan.querySelectorAll('details[open]')].map(d => d.dataset.key);
   const field = (i, k, label, type, v) => `<label>${label}</label><input type="${type}" value="${esc(v || '')}" onchange="setPlan(${i},'${k}',this.value)">`;
-  plan.innerHTML = state.car.plan.map((p, i) => {
+  const rows = state.car.plan.map((p, i) => {
     const s = planStatus(p, state.car, state.logs), key = state.car.id + p.name;
-    return `<details data-key="${esc(key)}" ${open.includes(key) ? 'open' : ''}><summary>${s.due ? '🔴' : s.soon ? '🟠' : '⚪'} <strong>${esc(p.name)}</strong> · <span class="mut">${s.text}</span></summary>
+    const html = `<details style="margin:10px 0" data-key="${esc(key)}" ${open.includes(key) ? 'open' : ''}><summary>${s.due ? '🔴' : s.soon ? '🟠' : '⚪'} <strong>${esc(p.name)}</strong> · <span class="mut">${s.text}</span></summary>
       ${field(i, 'km', 'Setiap (km)', 'number', p.km)}${field(i, 'months', 'Setiap (bulan)', 'number', p.months)}
       ${field(i, 'lastDate', 'Kali terakhir (tarikh)', 'date', p.lastDate)}${field(i, 'lastKm', 'Kali terakhir (km)', 'number', p.lastKm)}
       <button class="del" onclick="delPlan(${i})">Buang item</button></details>`;
-  }).join('');
+    return { has: s.has, html };
+  });
+  const shown = rows.filter(r => r.has), hidden = rows.filter(r => !r.has);
+  plan.innerHTML = (shown.map(r => r.html).join('') || '<p class="mut">Belum ada rekod servis.</p>') +
+    (hidden.length ? `<details data-key="hidden" ${open.includes('hidden') ? 'open' : ''}><summary class="mut">Belum ada rekod (${hidden.length})</summary>${hidden.map(r => r.html).join('')}</details>` : '');
   const multi = state.others.length > 0;
   for (const g of [state, ...state.others])
     for (const p of g.car.plan) {
