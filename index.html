@@ -121,7 +121,9 @@
     <div class="alert" id="lifetimeCost"></div>
   </div>
   </section>
-  <section id="tab-remind" hidden><div class="card"><strong>Peringatan</strong><div id="alerts"></div></div><div class="card"><strong>Jadual Servis</strong><p class="mut">Selang ni contoh saja, ikut buku servis kereta kau. Isi 0 kalau tak berkenaan.</p><div id="plan"></div><button class="sec" onclick="addPlan()">＋ Item</button></div></section>
+  <section id="tab-remind" hidden><div class="card"><strong>Peringatan</strong><div id="alerts"></div></div><div class="card"><strong>Lesen Memandu</strong><label>Tarikh tamat<input type="date" id="licence" onchange="setLicence(this.value)"></label></div>
+    <div class="card"><strong>Kalendar</strong><p class="mut">Google Calendar: acara diletak 30 hari sebelum tamat. Kalau tarikh berubah, padam acara lama.</p><div id="calLinks"></div><button class="sec" onclick="exportIcs()">Muat turun .ics (iPhone / Samsung)</button></div>
+    <div class="card"><strong>Jadual Servis</strong><p class="mut">Selang ni contoh saja, ikut buku servis kereta kau. Isi 0 kalau tak berkenaan.</p><div id="plan"></div><button class="sec" onclick="addPlan()">＋ Item</button></div></section>
   <section id="tab-backup" hidden><div class="card"><strong>Backup Data</strong>
     <div class="row">
       <button class="sec" onclick="exportData()">Export JSON</button>
@@ -233,6 +235,7 @@ function download(text, name) {
 // Tapis data dari storan / fail backup supaya jenisnya betul
 function clean(data) {
   const main = cleanCar(data);
+  main.licence = /^\d{4}-\d{2}-\d{2}$/.test(data?.licence) ? data.licence : '';
   main.others = (Array.isArray(data?.others) ? data.others : []).map(cleanCar);
   const ids = new Set();
   for (const g of [main, ...main.others]) {
@@ -318,7 +321,7 @@ function carName(c) { return c.name || c.model || c.plate || 'Kereta saya'; }
 async function change(fn) {
   if (busy) return false;
   busy = true;
-  const before = { car: state.car, logs: state.logs, others: [...state.others] };
+  const before = { licence: state.licence, car: state.car, logs: state.logs, others: [...state.others] };
   fn();
   const ok = await save();
   if (!ok) Object.assign(state, before);
@@ -706,6 +709,36 @@ function addPlan() {
   if (state.car.plan.some(p => p.name === name)) return alert('Item dah ada.');
   savePlan([...state.car.plan, { name, km: 0, months: 0, lastKm: 0, lastDate: '' }]);
 }
+function setLicence(v) { return change(() => state.licence = v); }
+function expiries() {
+  const list = state.licence ? [{ id: 'lesen', title: 'Lesen memandu', date: state.licence }] : [];
+  for (const g of [state, ...state.others])
+    for (const [key, label] of [['roadTax', 'Cukai jalan'], ['insurance', 'Insurans']])
+      if (g.car[key]) list.push({ id: `${key}-${g.car.id}`, title: `${label} ${carName(g.car)}`, date: g.car[key] });
+  return list.filter(e => daysLeft(e.date) !== null);
+}
+const ymd = (date, add = 0) => new Date(Date.parse(date) + add * 864e5).toISOString().slice(0, 10).replace(/-/g, '');
+function renderDates() {
+  licence.value = state.licence;
+  const d = state.licence ? daysLeft(state.licence) : null;
+  if (d !== null && d <= 30) homeAlerts.innerHTML += `<div class="alert">⚠️ Lesen memandu ${d < 0 ? `tamat ${-d} hari lalu` : d ? `tamat ${d} hari lagi` : 'tamat hari ini'}</div>`;
+  calLinks.innerHTML = expiries().filter(e => daysLeft(e.date) >= 0).map(e => {
+    const day = daysLeft(e.date) > 30 ? -30 : 0;
+    const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(`${e.title} tamat ${e.date}`) + `&dates=${ymd(e.date, day)}/${ymd(e.date, day + 1)}`;
+    return `<p><a href="${url}" target="_blank" rel="noopener" style="color:#38bdf8">📅 ${esc(e.title)} (${e.date})</a></p>`;
+  }).join('') || '<p class="mut">Isi tarikh tamat dahulu.</p>';
+}
+function exportIcs() {
+  const list = expiries().filter(e => daysLeft(e.date) >= 0);
+  if (!list.length) return alert('Tiada tarikh untuk dimasukkan.');
+  const txt = s => s.replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ');
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const events = list.flatMap(e => ['BEGIN:VEVENT', `UID:${e.id}@my-garage`, `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${ymd(e.date)}`, `DTEND;VALUE=DATE:${ymd(e.date, 1)}`, `SUMMARY:${txt(e.title)} tamat`,
+    ...[30, 7].flatMap(n => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${txt(e.title)}`, `TRIGGER:-P${n}D`, 'END:VALARM']),
+    'END:VEVENT']);
+  download(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//My Garage//MS', ...events, 'END:VCALENDAR', ''].join('\r\n'), 'my-garage.ics');
+}
 function render() {
   const c = state.car || {};
   summary.innerHTML = `${isImg(c.photo) ? `<img class="photo" src="${c.photo}">` : ''}
@@ -740,6 +773,7 @@ function render() {
   });
   homeAlerts.innerHTML = urgent.map(x => `<div class="alert">${x}</div>`).join('');
   renderPlan();
+  renderDates();
 
   const fuel = computeFuelStats(state.logs);
   const operating = state.logs.reduce((a, b) => a + (b.type === 'Pendapatan' ? 0 : Number(b.cost) || 0), 0);
