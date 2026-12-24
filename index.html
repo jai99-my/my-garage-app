@@ -98,6 +98,11 @@
 
   <div class="card">
     <strong>Sejarah Rekod</strong>
+    <input type="search" id="fText" placeholder="Cari servis, tempat, nota…" oninput="render()">
+    <select id="fCat" onchange="render()" aria-label="Kategori"><option value="">Semua kategori</option><option>Minyak</option><option>Servis</option><option value="lain">Lain-lain</option></select>
+    <div class="row"><label>Dari<input type="date" id="fFrom" onchange="render()"></label><label>Hingga<input type="date" id="fTo" onchange="render()"></label></div>
+    <button class="sec" onclick="clearFilter()">Kosongkan tapisan</button>
+    <div class="mut" id="fCount"></div>
     <div id="logs"></div>
   </div>
   </section>
@@ -627,6 +632,11 @@ function computeFuelStats(logs) {
 
 function money(n) { return 'RM ' + (Number(n) || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
+function addDays(n) {
+  const x = new Date();
+  x.setDate(x.getDate() + n);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}
 function addMonths(date, n) {
   const [y, m, d] = date.split('-').map(Number);
   const last = new Date(y, m - 1 + n + 1, 0);
@@ -634,6 +644,14 @@ function addMonths(date, n) {
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 }
 // Servis terakhir: rekod terbaru yang sepadan, atau isian manual kalau lebih baru
+// Purata km sehari daripada bacaan odometer 180 hari terakhir (perlu jarak sekurang-kurangnya 14 hari)
+function kmPerDay(logs) {
+  const pts = logs.filter(x => x.km && x.date).sort((a, b) => a.date.localeCompare(b.date) || a.km - b.km);
+  if (!pts.length) return 0;
+  const end = pts[pts.length - 1], gap = x => (Date.parse(end.date) - Date.parse(x.date)) / 864e5;
+  const start = pts.find(x => gap(x) <= 180);
+  return gap(start) >= 14 && end.km > start.km ? (end.km - start.km) / gap(start) : 0;
+}
 function planStatus(p, car, logs) {
   const log = logs.filter(x => [x.type, ...x.more].includes(p.name)).sort((a, b) => b.date.localeCompare(a.date) || b.km - a.km)[0];
   const last = log && log.date >= p.lastDate ? { date: log.date, km: log.km } : { date: p.lastDate, km: p.lastKm };
@@ -646,7 +664,12 @@ function planStatus(p, car, logs) {
   if (km !== null) parts.push(km > 0 ? `${km} km lagi` : `lebih ${-km} km`);
   if (date) parts.push(days > 0 ? `sebelum ${date}` : `patut dibuat ${date}`);
   const has = !!(log || p.lastDate || p.lastKm);
-  return { due, soon, has, text: parts.join(' / ') || (has ? `terakhir ${last.date || last.km + ' km'}` : 'Belum ada rekod') };
+  // Anggaran: yang mana dulu antara had km (ikut purata) dan had bulan
+  const rate = kmPerDay(logs);
+  const byKm = km > 0 && rate && km / rate <= 3650 ? addDays(Math.round(km / rate)) : '';
+  const est = due ? '' : [byKm, date].filter(Boolean).sort()[0] || '';
+  if (byKm) parts.push(`anggaran km cukup ${byKm}`);
+  return { due, soon, has, est, text: parts.join(' / ') || (has ? `terakhir ${last.date || last.km + ' km'}` : 'Belum ada rekod') };
 }
 function renderPlan() {
   const open = [...plan.querySelectorAll('details[open]')].map(d => d.dataset.key);
@@ -657,10 +680,11 @@ function renderPlan() {
       ${field(i, 'km', 'Setiap (km)', 'number', p.km)}${field(i, 'months', 'Setiap (bulan)', 'number', p.months)}
       ${field(i, 'lastDate', 'Kali terakhir (tarikh)', 'date', p.lastDate)}${field(i, 'lastKm', 'Kali terakhir (km)', 'number', p.lastKm)}
       <button class="del" onclick="delPlan(${i})">Buang item</button></details>`;
-    return { has: s.has, html };
+    return { has: s.has, html, est: s.est, name: p.name };
   });
   const shown = rows.filter(r => r.has), hidden = rows.filter(r => !r.has);
-  plan.innerHTML = (shown.map(r => r.html).join('') || '<p class="mut">Belum ada rekod servis.</p>') +
+  const next = shown.filter(r => r.est).sort((a, b) => a.est.localeCompare(b.est))[0];
+  plan.innerHTML = (next ? `<div class="alert">📅 Servis seterusnya: ${esc(next.name)}, sekitar ${next.est}</div>` : '') + (shown.map(r => r.html).join('') || '<p class="mut">Belum ada rekod servis.</p>') +
     (hidden.length ? `<details data-key="hidden" ${open.includes('hidden') ? 'open' : ''}><summary class="mut">Belum ada rekod (${hidden.length})</summary>${hidden.map(r => r.html).join('')}</details>` : '');
   const multi = state.others.length > 0;
   for (const g of [state, ...state.others])
@@ -727,8 +751,10 @@ function render() {
   document.getElementById('lifetimeCost').textContent = 'Kos bersih pemilikan (harga beli + kos operasi − harga jual): ' + money(purchase + operating - sale);
   drawStats();
 
-  document.getElementById('logs').innerHTML = state.logs.length
-    ? state.logs.map(x => {
+  const shown = state.logs.filter(matchLog);
+  fCount.textContent = shown.length === state.logs.length ? '' : `${shown.length} daripada ${state.logs.length} rekod`;
+  document.getElementById('logs').innerHTML = shown.length
+    ? shown.map(x => {
       const f = fuel.byId[x.id];
       const isFuel = x.type === 'Isi Minyak';
       const literTxt = isFuel && x.liter ? ` · ${Number(x.liter).toFixed(2)} L` : '';
@@ -749,9 +775,16 @@ function render() {
         <div><button class="sec edit" onclick="editLog(${x.id})">Edit</button><button class="del" onclick="delLog(${x.id})">Padam</button></div>
       </div>`;
     }).join('')
-    : '<div class="mut" style="margin-top:8px">Belum ada rekod.</div>';
+    : `<div class="mut" style="margin-top:8px">${state.logs.length ? 'Tiada rekod sepadan.' : 'Belum ada rekod.'}</div>`;
 }
 
+function matchLog(x) {
+  const cat = x.type === 'Isi Minyak' ? 'Minyak' : isService(x.type) ? 'Servis' : 'lain';
+  const text = [x.type, ...x.more, x.place, x.note, x.date].join(' ').toLowerCase();
+  return (!fCat.value || fCat.value === cat) && (!fFrom.value || x.date >= fFrom.value) && (!fTo.value || x.date <= fTo.value)
+    && text.includes(fText.value.trim().toLowerCase());
+}
+function clearFilter() { fText.value = fCat.value = fFrom.value = fTo.value = ''; render(); }
 let stView = 'o';
 function stTab(t) {
   stView = t;
