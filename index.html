@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ms">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -69,61 +69,61 @@
 </head>
 <body>
   <h1>My Garage App</h1>
-  <div class="mut">Rekod servis, minyak, cukai jalan & insurans (simpan lokal)</div>
+  <div class="mut">Service, fuel, road tax & insurance records (stored locally)</div>
 
-  <div class="card" id="corrupt" hidden>⚠️ Data lama rosak dan tak dapat dibaca. Ia masih disimpan.<button class="sec" onclick="saveCorrupt()">Muat turun salinan</button></div>
+  <div class="card" id="corrupt" hidden>⚠️ Old data is damaged and can't be read. It is still saved.<button class="sec" onclick="saveCorrupt()">Download a copy</button></div>
 
-  <div class="row"><select id="carSel" onchange="switchCar(this.value)" aria-label="Pilih kereta"></select><button class="sec" style="width:auto;white-space:nowrap" onclick="addCar()">＋ Kereta</button></div>
+  <div class="row"><select id="carSel" onchange="switchCar(this.value)" aria-label="Select car"></select><button class="sec" style="width:auto;white-space:nowrap" onclick="addCar()">＋ Car</button></div>
 
   <section id="tab-home">
   <div class="card">
     <div id="summary"></div>
     <div id="homeAlerts"></div>
-    <div class="row"><button onclick="openCar()">Edit Profil Kereta</button></div>
+    <div class="row"><button onclick="openCar()">Edit Car Profile</button></div>
   </div>
 
   <div id="carScreen" hidden>
     <form id="carForm" onsubmit="return false">
-      <div class="bar"><button type="button" class="sec" onclick="closeCar()">✕</button><strong>Kereta</strong><button type="button" onclick="saveCar()">✓</button></div>
+      <div class="bar"><button type="button" class="sec" onclick="closeCar()">✕</button><strong>Car</strong><button type="button" onclick="saveCar()">✓</button></div>
       <div id="photoBox"></div>
-      <div class="row"><label class="pick">📷 Kamera<input type="file" accept="image/*" capture="environment" onchange="pick(event,'photo')"></label><label class="pick">＋ Galeri<input type="file" accept="image/*" onchange="pick(event,'photo')"></label></div>
+      <div class="row"><label class="pick">📷 Camera<input type="file" accept="image/*" capture="environment" onchange="pick(event,'photo')"></label><label class="pick">＋ Gallery<input type="file" accept="image/*" onchange="pick(event,'photo')"></label></div>
       <div id="fields"></div>
-      <h3>Butiran</h3><div id="details"></div><button type="button" class="sec" onclick="addDetail()">＋ Butiran</button>
-      <label>Nota<textarea name="notes" rows="3"></textarea></label>
-      <h3>Dokumen</h3><div id="docs" class="thumbs"></div>
-      <div class="row"><label class="pick">📷 Kamera<input type="file" accept="image/*" capture="environment" onchange="pick(event,'doc')"></label><label class="pick">＋ Gambar<input type="file" accept="image/*" onchange="pick(event,'doc')"></label></div>
-      <div class="row"><button type="button" class="del" style="width:100%" onclick="delCar()">Padam kereta ini</button></div>
+      <h3>Details</h3><div id="details"></div><button type="button" class="sec" onclick="addDetail()">＋ Detail</button>
+      <label>Notes<textarea name="notes" rows="3"></textarea></label>
+      <h3>Documents</h3><div id="docs" class="thumbs"></div>
+      <div class="row"><label class="pick">📷 Camera<input type="file" accept="image/*" capture="environment" onchange="pick(event,'doc')"></label><label class="pick">＋ Image<input type="file" accept="image/*" onchange="pick(event,'doc')"></label></div>
+      <div class="row"><button type="button" class="del" style="width:100%" onclick="delCar()">Delete this car</button></div>
     </form>
   </div>
 
   <div class="card">
-    <strong>Sejarah Rekod</strong>
-    <input type="search" id="fText" placeholder="Cari servis, tempat, nota…" oninput="render()">
-    <select id="fCat" onchange="render()" aria-label="Kategori"><option value="">Semua kategori</option><option>Minyak</option><option>Servis</option><option value="lain">Lain-lain</option></select>
-    <div class="row"><label>Dari<input type="date" id="fFrom" onchange="render()"></label><label>Hingga<input type="date" id="fTo" onchange="render()"></label></div>
-    <button class="sec" onclick="clearFilter()">Kosongkan tapisan</button>
+    <strong>Record History</strong>
+    <input type="search" id="fText" placeholder="Search service, place, note…" oninput="render()">
+    <select id="fCat" onchange="render()" aria-label="Category"><option value="">All categories</option><option value="Minyak">Fuel</option><option value="Servis">Service</option><option value="lain">Other</option></select>
+    <div class="row"><label>From<input type="date" id="fFrom" onchange="render()"></label><label>To<input type="date" id="fTo" onchange="render()"></label></div>
+    <button class="sec" onclick="clearFilter()">Clear filters</button>
     <div class="mut" id="fCount"></div>
     <div id="logs"></div>
   </div>
   </section>
   <section id="tab-report" hidden>
-  <div class="row"><select id="stPeriod" onchange="drawStats()" aria-label="Tempoh"><option value="0">Semua masa</option><option value="12">12 bulan lepas</option><option value="6">6 bulan lepas</option><option value="3">3 bulan lepas</option></select></div>
+  <div class="row"><select id="stPeriod" onchange="drawStats()" aria-label="Period"><option value="0">All time</option><option value="12">Last 12 months</option><option value="6">Last 6 months</option><option value="3">Last 3 months</option></select></div>
   <div class="tabs"><button data-t="o" class="on" onclick="stTab('o')">Overview</button><button data-t="f" onclick="stTab('f')">Fuel</button><button data-t="c" onclick="stTab('c')">Costs</button></div>
   <div id="stBody"></div>
   <div class="card" id="own" hidden>
-    <strong>Ringkasan Kos Pemilikan</strong>
-    <div class="mut">Sepanjang masa</div>
+    <strong>Ownership Cost Summary</strong>
+    <div class="mut">All time</div>
     <div class="kpi-grid">
-      <div class="kpi"><div class="lbl">Kos operasi</div><div class="val" id="operatingCost"></div></div>
-      <div class="kpi"><div class="lbl">Harga beli</div><div class="val acc" id="purchaseCost"></div></div>
-      <div class="kpi"><div class="lbl">Harga jual</div><div class="val acc" id="saleIncome"></div></div>
+      <div class="kpi"><div class="lbl">Running costs</div><div class="val" id="operatingCost"></div></div>
+      <div class="kpi"><div class="lbl">Purchase price</div><div class="val acc" id="purchaseCost"></div></div>
+      <div class="kpi"><div class="lbl">Sale price</div><div class="val acc" id="saleIncome"></div></div>
     </div>
     <div class="alert" id="lifetimeCost"></div>
   </div>
   </section>
-  <section id="tab-remind" hidden><div class="card"><strong>Peringatan</strong><div id="alerts"></div></div><div class="card"><strong>Lesen Memandu</strong><label>Tarikh tamat<input type="date" id="licence" onchange="setLicence(this.value)"></label></div>
-    <div class="card"><strong>Kalendar</strong><p class="mut">Google Calendar: acara diletak 30 hari sebelum tamat. Kalau tarikh berubah, padam acara lama.</p><div id="calLinks"></div><button class="sec" onclick="exportIcs()">Muat turun .ics (iPhone / Samsung)</button></div>
-    <div class="card"><strong>Jadual Servis</strong><p class="mut">Selang ni contoh saja, ikut buku servis kereta kau. Isi 0 kalau tak berkenaan.</p><div id="plan"></div><button class="sec" onclick="addPlan()">＋ Item</button></div></section>
+  <section id="tab-remind" hidden><div class="card"><strong>Reminders</strong><div id="alerts"></div></div><div class="card"><strong>Driving Licence</strong><label>Expiry date<input type="date" id="licence" onchange="setLicence(this.value)"></label></div>
+    <div class="card"><strong>Calendar</strong><p class="mut">Google Calendar: events are set 30 days before expiry. If a date changes, delete the old event.</p><div id="calLinks"></div><button class="sec" onclick="exportIcs()">Download .ics (iPhone / Samsung)</button></div>
+    <div class="card"><strong>Service Schedule</strong><p class="mut">These intervals are only examples; follow your car’s service book. Enter 0 if not applicable.</p><div id="plan"></div><button class="sec" onclick="addPlan()">＋ Item</button></div></section>
   <section id="tab-backup" hidden><div class="card"><strong>Backup Data</strong>
     <div class="row">
       <button class="sec" onclick="exportData()">Export JSON</button>
@@ -137,34 +137,34 @@
     <div class="bar"><button type="button" class="sec" onclick="closeEntry()">✕</button><strong id="entryTitle"></strong><button type="button" onclick="addLog()">✓</button></div>
     <div class="mut" id="entryCar"></div>
     <div class="grid">
-      <div><label>Tarikh</label><input id="logDate" type="date"></div>
-      <div><label>Masa</label><input id="logTime" type="time"></div>
+      <div><label>Date</label><input id="logDate" type="date"></div>
+      <div><label>Time</label><input id="logTime" type="time"></div>
       <div>
-        <label>Kategori</label>
+        <label>Category</label>
         <select id="logType" onchange="toggleFuelField()"></select>
         <div id="moreServices"></div>
-        <button type="button" class="sec" id="addSvc" onclick="addService()">＋ Servis</button>
+        <button type="button" class="sec" id="addSvc" onclick="addService()">＋ Service</button>
       </div>
-      <div><label>Odometer (km)</label><input id="logKm" type="number" placeholder="cth: 85450"></div>
-      <div id="costWrap"><label id="costLabel">Harga Total Minyak (RM)</label><input id="logCost" oninput="calcFuel('t')" type="number" step="0.01" placeholder="0.00"></div>
+      <div><label>Odometer (km)</label><input id="logKm" type="number" placeholder="e.g. 85450"></div>
+      <div id="costWrap"><label id="costLabel">Total Fuel Price (RM)</label><input id="logCost" oninput="calcFuel('t')" type="number" step="0.01" placeholder="0.00"></div>
     </div>
-    <label>Lokasi</label><input id="logPlace" placeholder="cth: Petronas Seremban 2">
+    <label>Location</label><input id="logPlace" placeholder="e.g. Petronas Seremban 2">
     <div id="fuelWrap">
-      <label>Liter Diisi (L)</label>
-      <input id="logLiter" type="number" step="0.01" inputmode="decimal" oninput="calcFuel('l')" placeholder="cth: 32.50">
-      <label>Harga seliter (RM)</label>
+      <label>Litres Filled (L)</label>
+      <input id="logLiter" type="number" step="0.01" inputmode="decimal" oninput="calcFuel('l')" placeholder="e.g. 32.50">
+      <label>Price per litre (RM)</label>
       <input id="logPrice" type="number" step="0.001" inputmode="decimal" oninput="calcFuel('p')">
       <label><input id="logFull" type="checkbox" style="width:auto"> Full tank</label>
     </div>
-    <label>Catatan</label>
-    <input id="logNote" placeholder="cth: RON95 Petronas / full tank">
+    <label>Note</label>
+    <input id="logNote" placeholder="e.g. RON95 Petronas / full tank">
     
   </div>
 
   </div></div>
-  <div id="fabMenu" hidden onclick="closeFab()"><button onclick="openEntry('Odometer')"><span>Odometer</span><i style="background:#cddc39">🔢</i></button><button onclick="openEntry('Nota')"><span>Nota</span><i style="background:#ffeb3b">📝</i></button><button onclick="openEntry('Servis')"><span>Servis</span><i style="background:#2196f3">🔧</i></button><button onclick="openEntry('Alat Ganti')"><span>Alat ganti</span><i style="background:#8bc34a">🧰</i></button><button onclick="openEntry('Isi Minyak')"><span>Isi Minyak</span><i style="background:#ff9800">⛽</i></button></div>
+  <div id="fabMenu" hidden onclick="closeFab()"><button onclick="openEntry('Odometer')"><span>Odometer</span><i style="background:#cddc39">🔢</i></button><button onclick="openEntry('Nota')"><span>Note</span><i style="background:#ffeb3b">📝</i></button><button onclick="openEntry('Servis')"><span>Service</span><i style="background:#2196f3">🔧</i></button><button onclick="openEntry('Alat Ganti')"><span>Spare part</span><i style="background:#8bc34a">🧰</i></button><button onclick="openEntry('Isi Minyak')"><span>Refuel</span><i style="background:#ff9800">⛽</i></button></div>
   <button id="fab" onclick="toggleFab()">＋</button>
-  <nav><button id="nav-home" onclick="showTab('home')">🏠<br>Utama</button><button id="nav-report" onclick="showTab('report')">📊<br>Statistik</button><button id="nav-remind" onclick="showTab('remind')">🔔<br>Peringatan</button><button id="nav-backup" onclick="showTab('backup')">💾<br>Backup</button></nav>
+  <nav><button id="nav-home" onclick="showTab('home')">🏠<br>Home</button><button id="nav-report" onclick="showTab('report')">📊<br>Stats</button><button id="nav-remind" onclick="showTab('remind')">🔔<br>Reminders</button><button id="nav-backup" onclick="showTab('backup')">💾<br>Backup</button></nav>
 
 <script>
 const KEY = 'my_garage_v1';
@@ -220,7 +220,7 @@ async function init() {
     locked = false;
     navigator.storage?.persist?.();
   } catch {
-    alert('Storan tak boleh dibuka. Tutup app dan cuba lagi. Data lama tak diusik.');
+    alert('Storage can’t be opened. Close the app and try again. Your old data is untouched.');
   }
   render();
 }
@@ -286,9 +286,9 @@ function cleanCar(data) {
   return { car, logs };
 }
 async function save() {
-  if (locked) { alert('Storan belum sedia. Buka semula app.'); return false; }
+  if (locked) { alert('Storage isn’t ready. Reopen the app.'); return false; }
   try { await idb('readwrite', s => s.put(state, 'state')); }
-  catch { alert('Gagal simpan. Storan mungkin penuh.'); return false; }
+  catch { alert('Save failed. Storage may be full.'); return false; }
   render(); return true;
 }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => '&#' + m.charCodeAt(0) + ';'); }
@@ -296,11 +296,11 @@ function isImg(s) { return /^data:image\/[a-z]+;base64,[A-Za-z0-9+\/=]+$/.test(s
 function eff(kmL) { return state.car.effUnit === 'L100' ? (100 / kmL).toFixed(2) + ' L/100km' : kmL.toFixed(2) + ' km/L'; }
 
 const FIELDS = [
-  ['', [['name','Nama'],['make','Jenama'],['model','Model'],['year','Tahun','number'],['plate','No. Plat']]],
-  ['Odometer & Peringatan', [['km','Odometer semasa (km)','number'],['nextKm','Servis seterusnya (km)','number'],['roadTax','Tamat cukai jalan','date'],['insurance','Tamat insurans','date']]],
-  ['Minyak', [['fuelType','Jenis minyak',['RON95','RON97','Diesel']],['tank','Kapasiti tangki (L)','number'],['effUnit','Papar penggunaan sebagai',[['kmL','km/L'],['L100','L/100km']]]]],
-  ['Pembelian', [['buyDate','Tarikh beli','date'],['buyKm','Odometer masa beli','number'],['buyPrice','Harga beli (RM)','number']]],
-  ['Jualan', [['sellDate','Tarikh jual','date'],['sellKm','Odometer masa jual','number'],['sellPrice','Harga jual (RM)','number']]]
+  ['', [['name','Name'],['make','Make'],['model','Model'],['year','Year','number'],['plate','Plate No.']]],
+  ['Odometer & Reminders', [['km','Current odometer (km)','number'],['nextKm','Next service (km)','number'],['roadTax','Road tax expiry','date'],['insurance','Insurance expiry','date']]],
+  ['Fuel', [['fuelType','Fuel type',['RON95','RON97','Diesel']],['tank','Tank capacity (L)','number'],['effUnit','Show consumption as',[['kmL','km/L'],['L100','L/100km']]]]],
+  ['Purchase', [['buyDate','Purchase date','date'],['buyKm','Odometer at purchase','number'],['buyPrice','Purchase price (RM)','number']]],
+  ['Sale', [['sellDate','Sale date','date'],['sellKm','Odometer at sale','number'],['sellPrice','Sale price (RM)','number']]]
 ];
 fields.innerHTML = FIELDS.map(([title, list]) => (title ? `<h3>${title}</h3>` : '') + list.map(([n, l, t]) =>
   `<label>${l}${Array.isArray(t)
@@ -317,7 +317,7 @@ function openCar() {
   drawMedia(); drawDetails();
   carScreen.hidden = false; carScreen.scrollTop = 0;
 }
-function carName(c) { return c.name || c.model || c.plate || 'Kereta saya'; }
+function carName(c) { return c.name || c.model || c.plate || 'My car'; }
 async function change(fn) {
   if (busy) return false;
   busy = true;
@@ -347,8 +347,8 @@ async function addCar() {
   if (ok) openCar();
 }
 async function delCar() {
-  if (!state.others.length) return alert('Ini satu-satunya kereta, tak boleh dipadam.');
-  if (!confirm(`Padam ${carName(state.car)} bersama ${state.logs.length} rekod?`)) return;
+  if (!state.others.length) return alert('This is your only car, so it can’t be deleted.');
+  if (!confirm(`Delete ${carName(state.car)} and its ${state.logs.length} records?`)) return;
   if (await change(() => activate(state.others.pop()))) dismiss();
 }
 function closeCar() { dismiss(); }
@@ -361,11 +361,11 @@ async function saveCar() {
 }
 function drawMedia() {
   photoBox.innerHTML = isImg(draft.photo) ? `<img class="photo" src="${draft.photo}">` : '';
-  docs.innerHTML = draft.docs.map((d, i) => isImg(d) ? `<div><img src="${d}"><button type="button" class="del" onclick="delDoc(${i})">Padam</button></div>` : '').join('');
+  docs.innerHTML = draft.docs.map((d, i) => isImg(d) ? `<div><img src="${d}"><button type="button" class="del" onclick="delDoc(${i})">Delete</button></div>` : '').join('');
 }
-function delDoc(i) { if (confirm('Padam dokumen ni?')) { draft.docs.splice(i, 1); drawMedia(); } }
+function delDoc(i) { if (confirm('Delete this document?')) { draft.docs.splice(i, 1); drawMedia(); } }
 function drawDetails() {
-  details.innerHTML = draft.details.map((d, i) => `<div class="grid"><input placeholder="cth: No. casis" value="${esc(d.k)}" oninput="draft.details[${i}].k=this.value"><input placeholder="Nilai" value="${esc(d.v)}" oninput="draft.details[${i}].v=this.value"></div>`).join('');
+  details.innerHTML = draft.details.map((d, i) => `<div class="grid"><input placeholder="e.g. Chassis no." value="${esc(d.k)}" oninput="draft.details[${i}].k=this.value"><input placeholder="Value" value="${esc(d.v)}" oninput="draft.details[${i}].v=this.value"></div>`).join('');
 }
 function addDetail() { draft.details.push({ k:'', v:'' }); drawDetails(); }
 function pick(e, kind) {
@@ -394,7 +394,7 @@ function addService() {
   const s = document.createElement('select');
   s.innerHTML = logType.innerHTML; s.value = 'Other';
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'del'; b.textContent = 'Buang';
+  b.type = 'button'; b.className = 'del'; b.textContent = 'Remove';
   const d = document.createElement('div');
   d.append(s, b); b.onclick = () => d.remove();
   moreServices.append(d);
@@ -404,7 +404,7 @@ function toggleFuelField() {
   const t = logType.value;
   fuelWrap.style.display = t === 'Isi Minyak' ? 'block' : 'none';
   costWrap.hidden = t === 'Odometer' || t === 'Nota';
-  costLabel.textContent = t === 'Isi Minyak' ? 'Harga Total Minyak (RM)' : t === 'Pendapatan' ? 'Jumlah (RM)' : 'Kos (RM)';
+  costLabel.textContent = t === 'Isi Minyak' ? 'Total Fuel Price (RM)' : t === 'Pendapatan' ? 'Amount (RM)' : 'Cost (RM)';
 }
 let typed = [], editingId = null;
 function calcFuel(from) {
@@ -440,11 +440,11 @@ function openEntry(cat) {
   opened();
   editingId = null;
   closeFab();
-  const opts = list => list.map(x => `<option>${esc(x)}</option>`).join('');
+  const opts = list => list.map(x => `<option value="${esc(x)}">${esc(label(x))}</option>`).join('');
   const own = state.car.plan.map(p => p.name).filter(n => !SERVICES.includes(n));
   logType.innerHTML = cat !== 'Servis' ? opts([cat]) : Object.entries(GROUPS).map(([g, list]) =>
     `<optgroup label="${esc(g)}">${opts(g === 'Miscellaneous' ? [...own, ...list] : list)}</optgroup>`).join('');
-  entryTitle.textContent = cat;
+  entryTitle.textContent = label(cat);
   if (cat === 'Servis') logType.value = 'Other';
   moreServices.innerHTML = '';
   const odo = cat === 'Odometer';
@@ -453,7 +453,7 @@ function openEntry(cat) {
   addSvc.hidden = cat !== 'Servis';
   logDate.value = today();
   logTime.value = new Date().toTimeString().slice(0, 5);
-  entryCar.textContent = '🚗 ' + (state.car.name || state.car.model || 'Kereta saya');
+  entryCar.textContent = '🚗 ' + (state.car.name || state.car.model || 'My car');
   logPlace.value = '';
   logFull.checked = true;
   logPrice.value = state.logs.find(x => x.price)?.price || '';
@@ -471,7 +471,7 @@ function dismiss() { shut(); if (history.state?.o) history.back(); }
 history.replaceState(null, '');
 addEventListener('popstate', () => {
   const open = !carScreen.hidden || !entryScreen.hidden;
-  if (open && dirty && !confirm('Buang perubahan?')) return history.pushState({ o: 1 }, '');
+  if (open && dirty && !confirm('Discard changes?')) return history.pushState({ o: 1 }, '');
   shut();
 });
 for (const el of [carScreen, entryScreen]) for (const ev of ['input', 'change']) el.addEventListener(ev, () => dirty = true);
@@ -498,17 +498,17 @@ function closeFab() {
 
 async function addLog() {
   if (busy) return;
-  if (!logDate.value) return alert('Pilih tarikh dulu.');
+  if (!logDate.value) return alert('Pick a date first.');
   const isFuel = logType.value === 'Isi Minyak';
   const kmVal = Number(logKm.value || 0);
   const costVal = Number(logCost.value || 0);
   const literVal = isFuel ? Number(logLiter.value || 0) : 0;
 
-  if (logType.value === 'Odometer' && !kmVal) return alert('Isi bacaan odometer.');
-  if (logType.value === 'Nota' && !logNote.value.trim()) return alert('Tulis nota dulu.');
+  if (logType.value === 'Odometer' && !kmVal) return alert('Enter the odometer reading.');
+  if (logType.value === 'Nota' && !logNote.value.trim()) return alert('Write a note first.');
 
   if (isFuel && (!kmVal || !literVal)) {
-    return alert('Untuk Isi Minyak, isi Odometer (km) dan Liter (L).');
+    return alert('For Refuel, enter Odometer (km) and Litres (L).');
   }
 
   const backup = JSON.stringify(state);
@@ -556,13 +556,13 @@ function removeLog(id) {
 }
 
 function delLog(id) {
-  if (!confirm('Padam rekod ni?')) return;
+  if (!confirm('Delete this record?')) return;
   removeLog(id);
   save();
 }
 
 function exportData() {
-  if (locked) return alert('Storan belum sedia.');
+  if (locked) return alert('Storage isn’t ready.');
   download(JSON.stringify(state, null, 2), 'my-garage-backup.json');
 }
 
@@ -574,15 +574,15 @@ function importData(e) {
     try {
       const raw = JSON.parse(r.result);
       if (!raw || !Array.isArray(raw.logs) || !raw.car || typeof raw.car !== 'object') {
-        return alert('Ini bukan fail backup My Garage.');
+        return alert('This isn’t a My Garage backup file.');
       }
       const data = clean(raw);
-      const tally = s => `${s.others.length + 1} kereta, ${[s, ...s.others].reduce((n, g) => n + g.logs.length, 0)} rekod`;
-      if (!confirm(`Ganti SEMUA data sekarang (${tally(state)}) dengan data dari fail (${tally(data)})?`)) return;
+      const tally = s => `${s.others.length + 1} cars, ${[s, ...s.others].reduce((n, g) => n + g.logs.length, 0)} records`;
+      if (!confirm(`Replace ALL current data (${tally(state)}) with data from the file (${tally(data)})?`)) return;
       const backup = JSON.stringify(state);
       Object.assign(state, data);
       if (!await save()) Object.assign(state, JSON.parse(backup));
-    } catch { alert('Fail JSON tak sah.'); }
+    } catch { alert('Invalid JSON file.'); }
   };
   r.readAsText(file);
   e.target.value = '';
@@ -664,15 +664,15 @@ function planStatus(p, car, logs) {
   const due = (km !== null && km <= 0) || (days !== null && days <= 0);
   const soon = due || (km !== null && km <= 500) || (days !== null && days <= 30);
   const parts = [];
-  if (km !== null) parts.push(km > 0 ? `${km} km lagi` : `lebih ${-km} km`);
-  if (date) parts.push(days > 0 ? `sebelum ${date}` : `patut dibuat ${date}`);
+  if (km !== null) parts.push(km > 0 ? `${km} km left` : `${-km} km over`);
+  if (date) parts.push(days > 0 ? `by ${date}` : `was due ${date}`);
   const has = !!(log || p.lastDate || p.lastKm);
   // Anggaran: yang mana dulu antara had km (ikut purata) dan had bulan
   const rate = kmPerDay(logs);
   const byKm = km > 0 && rate && km / rate <= 3650 ? addDays(Math.round(km / rate)) : '';
   const est = due ? '' : [byKm, date].filter(Boolean).sort()[0] || '';
-  if (byKm) parts.push(`anggaran km cukup ${byKm}`);
-  return { due, soon, has, est, text: parts.join(' / ') || (has ? `terakhir ${last.date || last.km + ' km'}` : 'Belum ada rekod') };
+  if (byKm) parts.push(`km limit around ${byKm}`);
+  return { due, soon, has, est, text: parts.join(' / ') || (has ? `last ${last.date || last.km + ' km'}` : 'No records yet') };
 }
 function renderPlan() {
   const open = [...plan.querySelectorAll('details[open]')].map(d => d.dataset.key);
@@ -680,15 +680,15 @@ function renderPlan() {
   const rows = state.car.plan.map((p, i) => {
     const s = planStatus(p, state.car, state.logs), key = state.car.id + p.name;
     const html = `<details style="margin:10px 0" data-key="${esc(key)}" ${open.includes(key) ? 'open' : ''}><summary>${s.due ? '🔴' : s.soon ? '🟠' : '⚪'} <strong>${esc(p.name)}</strong> · <span class="mut">${s.text}</span></summary>
-      ${field(i, 'km', 'Setiap (km)', 'number', p.km)}${field(i, 'months', 'Setiap (bulan)', 'number', p.months)}
-      ${field(i, 'lastDate', 'Kali terakhir (tarikh)', 'date', p.lastDate)}${field(i, 'lastKm', 'Kali terakhir (km)', 'number', p.lastKm)}
-      <button class="del" onclick="delPlan(${i})">Buang item</button></details>`;
+      ${field(i, 'km', 'Every (km)', 'number', p.km)}${field(i, 'months', 'Every (months)', 'number', p.months)}
+      ${field(i, 'lastDate', 'Last done (date)', 'date', p.lastDate)}${field(i, 'lastKm', 'Last done (km)', 'number', p.lastKm)}
+      <button class="del" onclick="delPlan(${i})">Remove item</button></details>`;
     return { has: s.has, html, est: s.est, name: p.name };
   });
   const shown = rows.filter(r => r.has), hidden = rows.filter(r => !r.has);
   const next = shown.filter(r => r.est).sort((a, b) => a.est.localeCompare(b.est))[0];
-  plan.innerHTML = (next ? `<div class="alert">📅 Servis seterusnya: ${esc(next.name)}, sekitar ${next.est}</div>` : '') + (shown.map(r => r.html).join('') || '<p class="mut">Belum ada rekod servis.</p>') +
-    (hidden.length ? `<details data-key="hidden" ${open.includes('hidden') ? 'open' : ''}><summary class="mut">Belum ada rekod (${hidden.length})</summary>${hidden.map(r => r.html).join('')}</details>` : '');
+  plan.innerHTML = (next ? `<div class="alert">📅 Next service: ${esc(next.name)}, around ${next.est}</div>` : '') + (shown.map(r => r.html).join('') || '<p class="mut">No service records yet.</p>') +
+    (hidden.length ? `<details data-key="hidden" ${open.includes('hidden') ? 'open' : ''}><summary class="mut">No records (${hidden.length})</summary>${hidden.map(r => r.html).join('')}</details>` : '');
   const multi = state.others.length > 0;
   for (const g of [state, ...state.others])
     for (const p of g.car.plan) {
@@ -701,19 +701,19 @@ function setPlan(i, k, v) {
   return savePlan(state.car.plan.map((p, n) => n === i ? { ...p, [k]: k === 'lastDate' ? v : Math.max(0, Number(v) || 0) } : p));
 }
 function delPlan(i) {
-  if (confirm(`Buang ${state.car.plan[i].name}?`)) savePlan(state.car.plan.filter((_, n) => n !== i));
+  if (confirm(`Remove ${state.car.plan[i].name}?`)) savePlan(state.car.plan.filter((_, n) => n !== i));
 }
 function addPlan() {
-  const name = prompt('Nama item servis')?.trim();
+  const name = prompt('Service item name')?.trim();
   if (!name) return;
-  if (state.car.plan.some(p => p.name === name)) return alert('Item dah ada.');
+  if (state.car.plan.some(p => p.name === name)) return alert('That item already exists.');
   savePlan([...state.car.plan, { name, km: 0, months: 0, lastKm: 0, lastDate: '' }]);
 }
 function setLicence(v) { return change(() => state.licence = v); }
 function expiries() {
-  const list = state.licence ? [{ id: 'lesen', title: 'Lesen memandu', date: state.licence }] : [];
+  const list = state.licence ? [{ id: 'lesen', title: 'Driving licence', date: state.licence }] : [];
   for (const g of [state, ...state.others])
-    for (const [key, label] of [['roadTax', 'Cukai jalan'], ['insurance', 'Insurans']])
+    for (const [key, label] of [['roadTax', 'Road tax'], ['insurance', 'Insurance']])
       if (g.car[key]) list.push({ id: `${key}-${g.car.id}`, title: `${label} ${carName(g.car)}`, date: g.car[key] });
   return list.filter(e => daysLeft(e.date) !== null);
 }
@@ -721,20 +721,20 @@ const ymd = (date, add = 0) => new Date(Date.parse(date) + add * 864e5).toISOStr
 function renderDates() {
   licence.value = state.licence;
   const d = state.licence ? daysLeft(state.licence) : null;
-  if (d !== null && d <= 30) homeAlerts.innerHTML += `<div class="alert">⚠️ Lesen memandu ${d < 0 ? `tamat ${-d} hari lalu` : d ? `tamat ${d} hari lagi` : 'tamat hari ini'}</div>`;
+  if (d !== null && d <= 30) homeAlerts.innerHTML += `<div class="alert">⚠️ Driving licence ${d < 0 ? `expired ${-d} days ago` : d ? `expires in ${d} days` : 'expires today'}</div>`;
   calLinks.innerHTML = expiries().filter(e => daysLeft(e.date) >= 0).map(e => {
     const day = daysLeft(e.date) > 30 ? -30 : 0;
-    const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(`${e.title} tamat ${e.date}`) + `&dates=${ymd(e.date, day)}/${ymd(e.date, day + 1)}`;
+    const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(`${e.title} expires ${e.date}`) + `&dates=${ymd(e.date, day)}/${ymd(e.date, day + 1)}`;
     return `<p><a href="${url}" target="_blank" rel="noopener" style="color:#38bdf8">📅 ${esc(e.title)} (${e.date})</a></p>`;
-  }).join('') || '<p class="mut">Isi tarikh tamat dahulu.</p>';
+  }).join('') || '<p class="mut">Enter an expiry date first.</p>';
 }
 function exportIcs() {
   const list = expiries().filter(e => daysLeft(e.date) >= 0);
-  if (!list.length) return alert('Tiada tarikh untuk dimasukkan.');
+  if (!list.length) return alert('No dates to add.');
   const txt = s => s.replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ');
   const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
   const events = list.flatMap(e => ['BEGIN:VEVENT', `UID:${e.id}@my-garage`, `DTSTAMP:${stamp}`,
-    `DTSTART;VALUE=DATE:${ymd(e.date)}`, `DTEND;VALUE=DATE:${ymd(e.date, 1)}`, `SUMMARY:${txt(e.title)} tamat`,
+    `DTSTART;VALUE=DATE:${ymd(e.date)}`, `DTEND;VALUE=DATE:${ymd(e.date, 1)}`, `SUMMARY:${txt(e.title)} expiry`,
     ...[30, 7].flatMap(n => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${txt(e.title)}`, `TRIGGER:-P${n}D`, 'END:VALARM']),
     'END:VEVENT']);
   download(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//My Garage//MS', ...events, 'END:VCALENDAR', ''].join('\r\n'), 'my-garage.ics');
@@ -742,7 +742,7 @@ function exportIcs() {
 function render() {
   const c = state.car || {};
   summary.innerHTML = `${isImg(c.photo) ? `<img class="photo" src="${c.photo}">` : ''}
-    <strong>${esc(c.name || c.model || 'Kereta saya')}</strong>
+    <strong>${esc(c.name || c.model || 'My car')}</strong>
     <div class="mut">${[c.make, c.model, c.year, c.plate].filter(Boolean).map(esc).join(' · ')}</div>
     <div class="mut">${c.km ? Number(c.km).toLocaleString() + ' km' : ''}</div>`;
 
@@ -750,13 +750,13 @@ function render() {
   if (c.nextKm && c.km) {
     const left = c.nextKm - c.km;
     alerts.push(left <= 0
-      ? `⚠️ Servis melepasi had (${Math.abs(left).toLocaleString()} km)`
-      : `ℹ️ Baki servis: ${left.toLocaleString()} km`);
+      ? `⚠️ Service overdue (${Math.abs(left).toLocaleString()} km)`
+      : `ℹ️ Service due in: ${left.toLocaleString()} km`);
   }
   const rt = daysLeft(c.roadTax);
-  if (rt !== null) alerts.push(rt < 0 ? `⚠️ Cukai jalan tamat ${Math.abs(rt)} hari lalu` : `🗓️ Cukai jalan: ${rt} hari lagi`);
+  if (rt !== null) alerts.push(rt < 0 ? `⚠️ Road tax expired ${Math.abs(rt)} days ago` : `🗓️ Road tax: ${rt} days left`);
   const ins = daysLeft(c.insurance);
-  if (ins !== null) alerts.push(ins < 0 ? `⚠️ Insurans tamat ${Math.abs(ins)} hari lalu` : `🛡️ Insurans: ${ins} hari lagi`);
+  if (ins !== null) alerts.push(ins < 0 ? `⚠️ Insurance expired ${Math.abs(ins)} days ago` : `🛡️ Insurance: ${ins} days left`);
   document.getElementById('alerts').innerHTML = alerts.map(a => `<div class="alert">${a}</div>`).join('');
 
   const cars = [c, ...state.others.map(g => g.car)].sort((x, y) => String(x.id).localeCompare(String(y.id)));
@@ -764,10 +764,10 @@ function render() {
   carSel.value = c.id;
   const urgent = cars.flatMap(k => {
     const list = [];
-    if (k.nextKm && k.km && k.km >= k.nextKm) list.push('Servis melepasi had');
-    for (const [label, date] of [['Cukai jalan', k.roadTax], ['Insurans', k.insurance]]) {
+    if (k.nextKm && k.km && k.km >= k.nextKm) list.push('Service overdue');
+    for (const [label, date] of [['Road tax', k.roadTax], ['Insurance', k.insurance]]) {
       const d = daysLeft(date);
-      if (d !== null && d <= 30) list.push(label + (d < 0 ? ` tamat ${-d} hari lalu` : d ? ` tamat ${d} hari lagi` : ' tamat hari ini'));
+      if (d !== null && d <= 30) list.push(label + (d < 0 ? ` expired ${-d} days ago` : d ? ` expires in ${d} days` : ' expires today'));
     }
     return list.map(t => `⚠️ ${cars.length > 1 ? esc(carName(k)) + ': ' : ''}${t}`);
   });
@@ -782,11 +782,11 @@ function render() {
   document.getElementById('operatingCost').textContent = money(operating);
   document.getElementById('purchaseCost').textContent = money(purchase);
   document.getElementById('saleIncome').textContent = money(sale);
-  document.getElementById('lifetimeCost').textContent = 'Kos bersih pemilikan (harga beli + kos operasi − harga jual): ' + money(purchase + operating - sale);
+  document.getElementById('lifetimeCost').textContent = 'Net ownership cost (purchase + running costs − sale): ' + money(purchase + operating - sale);
   drawStats();
 
   const shown = state.logs.filter(matchLog);
-  fCount.textContent = shown.length === state.logs.length ? '' : `${shown.length} daripada ${state.logs.length} rekod`;
+  fCount.textContent = shown.length === state.logs.length ? '' : `${shown.length} of ${state.logs.length} records`;
   document.getElementById('logs').innerHTML = shown.length
     ? shown.map(x => {
       const f = fuel.byId[x.id];
@@ -799,19 +799,33 @@ function render() {
       return `
       <div class="item">
         <div>
-          <div><strong>${[x.type, ...(Array.isArray(x.more) ? x.more : [])].map(esc).join(', ')}</strong> · <span class="mut">${esc(x.date)} ${esc(x.time)}</span></div>
+          <div><strong>${[x.type, ...(Array.isArray(x.more) ? x.more : [])].map(t => esc(label(t))).join(', ')}</strong> · <span class="mut">${esc(x.date)} ${esc(x.time)}</span></div>
           ${x.place ? `<div class="mut">📍 ${esc(x.place)}</div>` : ''}
-          ${x.full === false ? '<div class="mut">Separuh tangki</div>' : ''}
-          <div class="mut">Odo: ${x.km ? x.km.toLocaleString() + ' km' : '-'} · RM ${Number(x.cost||0).toFixed(2)}${literTxt}${pricePerLTxt}</div>
+          ${x.full === false ? '<div class="mut">Partial tank</div>' : ''}
+          <div class="mut">Odo: ${x.km ? x.km.toLocaleString() + ' km' : '-'} ${x.type === 'Odometer' ? sinceLast(x) : ` · RM ${Number(x.cost||0).toFixed(2)}`}${literTxt}${pricePerLTxt}</div>
           ${x.note ? `<div class="mut">${esc(x.note)}</div>` : ''}
-          <span class="badge">${isFuel ? 'Minyak' : isService(x.type) ? 'Servis' : esc(x.type)}</span>${fuelBadge}
+          <span class="badge">${isFuel ? 'Fuel' : isService(x.type) ? 'Service' : esc(label(x.type))}</span>${fuelBadge}
         </div>
-        <div><button class="sec edit" onclick="editLog(${x.id})">Edit</button><button class="del" onclick="delLog(${x.id})">Padam</button></div>
+        <div><button class="sec edit" onclick="editLog(${x.id})" aria-label="Edit record" title="Edit">${ICON(PENCIL)}</button><button class="del" onclick="delLog(${x.id})" aria-label="Delete record" title="Delete">${ICON(TRASH)}</button></div>
       </div>`;
     }).join('')
-    : `<div class="mut" style="margin-top:8px">${state.logs.length ? 'Tiada rekod sepadan.' : 'Belum ada rekod.'}</div>`;
+    : `<div class="mut" style="margin-top:8px">${state.logs.length ? 'No matching records.' : 'No records yet.'}</div>`;
 }
 
+const LABEL = { 'Isi Minyak': 'Refuel', 'Nota': 'Note', 'Servis': 'Service', 'Alat Ganti': 'Spare part', 'Pendapatan': 'Income', 'Perbelanjaan': 'Expense' };
+const label = t => Object.hasOwn(LABEL, t) ? LABEL[t] : t;
+const ICON = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const PENCIL = 'M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4';
+const TRASH = 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6';
+// Distance since the latest earlier record that has an odometer reading
+function sinceLast(x) {
+  const at = l => `${l.date} ${l.time || ''}`;
+  const before = state.logs.filter(l => l.id !== x.id && l.km > 0 && (at(l) < at(x) || (at(l) === at(x) && l.id < x.id)))
+    .sort((a, b) => at(a).localeCompare(at(b)) || a.id - b.id).pop();
+  if (!x.km || !before) return '';
+  const d = x.km - before.km;
+  return ` · ${d >= 0 ? '+' : ''}${d.toLocaleString()} km`;
+}
 function matchLog(x) {
   const cat = x.type === 'Isi Minyak' ? 'Minyak' : isService(x.type) ? 'Servis' : 'lain';
   const text = [x.type, ...x.more, x.place, x.note, x.date].join(' ').toLowerCase();
@@ -837,10 +851,10 @@ function drawStats() {
   const num = (v, d = 2) => Number.isFinite(v) ? v.toFixed(d) : '—';
   const card = (title, body) => `<div class="card"><strong>${title}</strong>${body}</div>`;
   const table = (rows, head = '') => `<table>${head}${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
-  const four = (a, unit, d) => table([['Purata', sum(a) / a.length], ['Min', Math.min(...a)], ['Maks', Math.max(...a)], ['Terakhir', a[a.length - 1]]]
+  const four = (a, unit, d) => table([['Average', sum(a) / a.length], ['Min', Math.min(...a)], ['Max', Math.max(...a)], ['Latest', a[a.length - 1]]]
     .map(([l, v]) => [l, `${num(a.length ? v : NaN, d)} ${unit}`]));
   // Carta SVG: pts = [[label, nilai]]
-  const chart = (pts, bar, msg = 'Tiada data untuk dipaparkan') => {
+  const chart = (pts, bar, msg = 'No data to show') => {
     pts = pts.filter(p => Number.isFinite(p[1])).slice(-12);
     if (!pts.length) return `<div class="none">${msg}</div>`;
     const vals = pts.map(p => p[1]), max = Math.max(...vals) || 1, min = bar ? 0 : Math.min(...vals) * 0.9;
@@ -864,29 +878,29 @@ function drawStats() {
   const odo = all.filter(x => x.km > 0);
   let html = '';
   if (stView === 'o') {
-    html = card('Penggunaan minyak', effChart) + card('Kos minyak bulanan (RM)', chart(monthly(fills), true))
-      + card('Kos bulanan (RM)', chart(monthly(logs), true)) + card('Odometer (km)', chart(odo.filter(x => x.date >= from).map(x => [x.date, x.km]), false));
+    html = card('Fuel consumption', effChart) + card('Monthly fuel cost (RM)', chart(monthly(fills), true))
+      + card('Monthly cost (RM)', chart(monthly(logs), true)) + card('Odometer (km)', chart(odo.filter(x => x.date >= from).map(x => [x.date, x.km]), false));
   } else if (stView === 'f') {
     const priced = fills.filter(x => x.liter > 0 && x.cost > 0);
     const gaps = f => fills.slice(1).map((x, i) => f(fills[i], x)).filter(v => v > 0);
     const liters = fills.map(x => x.liter).filter(v => v > 0), costs = priced.map(x => x.cost);
     const span = fills.length ? (now - new Date(fills[0].date)) / DAY + 1 : NaN;
     const dist = sum(trips.map(t => t.dist)), tripCost = sum(trips.map(t => t.rmPerKm * t.dist));
-    html = card('Penggunaan minyak', effChart
+    html = card('Fuel consumption', effChart
         + four(trips.map(t => 100 / t.kmPerL), 'L/100km') + four(trips.map(t => t.kmPerL), 'km/L')
-        + four(trips.filter(t => t.days > 0).map(t => t.liter / t.days), 'L/hari'))
-      + card('Harga minyak (RM/L)', chart(priced.map(x => [x.date, x.cost / x.liter]), false) + four(priced.map(x => x.cost / x.liter), 'RM/L', 3))
-      + card('Isian minyak', table([['Full', fills.filter(x => x.full !== false).length], ['Separuh', fills.filter(x => x.full === false).length]])
-        + '<h3>Selang masa</h3>' + four(gaps((a, b) => (new Date(b.date) - new Date(a.date)) / DAY), 'hari', 1)
-        + '<h3>Jarak</h3>' + four(gaps((a, b) => a.km && b.km ? b.km - a.km : 0), 'km', 1)
-        + '<h3>Jumlah minyak</h3>' + four(liters, 'L') + table([['Jumlah', num(sum(liters)) + ' L']])
-        + '<h3>Kos</h3>' + four(costs, 'RM') + table([['Jumlah', money(sum(costs))], ['Purata sehari', money(sum(costs) / span || 0)],
+        + four(trips.filter(t => t.days > 0).map(t => t.liter / t.days), 'L/day'))
+      + card('Fuel price (RM/L)', chart(priced.map(x => [x.date, x.cost / x.liter]), false) + four(priced.map(x => x.cost / x.liter), 'RM/L', 3))
+      + card('Fill-ups', table([['Full', fills.filter(x => x.full !== false).length], ['Partial', fills.filter(x => x.full === false).length]])
+        + '<h3>Time between fills</h3>' + four(gaps((a, b) => (new Date(b.date) - new Date(a.date)) / DAY), 'days', 1)
+        + '<h3>Distance</h3>' + four(gaps((a, b) => a.km && b.km ? b.km - a.km : 0), 'km', 1)
+        + '<h3>Fuel volume</h3>' + four(liters, 'L') + table([['Total', num(sum(liters)) + ' L']])
+        + '<h3>Cost</h3>' + four(costs, 'RM') + table([['Total', money(sum(costs))], ['Daily average', money(sum(costs) / span || 0)],
           ['RM/km', num(tripCost / dist)], ['km/RM', num(dist / tripCost)]]));
   } else {
     const span = logs.length ? (now - new Date(logs[0].date)) / DAY + 1 : 1;
     const group = x => x.type === 'Isi Minyak' ? 'Minyak' : isService(x.type) ? 'Servis' : 'Perbelanjaan';
-    const rows = ['Minyak', 'Perbelanjaan', 'Servis'].map(g => [g, sum(logs.filter(x => group(x) === g).map(x => x.cost))]);
-    rows.push(['Jumlah', sum(logs.map(x => x.cost))]);
+    const rows = ['Minyak', 'Perbelanjaan', 'Servis'].map(g => [g === 'Minyak' ? 'Fuel' : label(g), sum(logs.filter(x => group(x) === g).map(x => x.cost))]);
+    rows.push(['Total', sum(logs.map(x => x.cost))]);
     let total = 0;
     const daysIn = m => m === today().slice(0, 7) ? now.getUTCDate() : new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();
     const perKm = months.map(m => {
@@ -895,11 +909,11 @@ function drawStats() {
       const d = inM.length ? Math.max(...inM) - (before.length ? Math.max(...before) : Math.min(...inM)) : 0;
       return [m, d > 0 ? costIn(logs, m) / d : NaN];
     });
-    html = card('Kos bulanan (RM)', chart(monthly(logs), true)) + card('Kos minyak bulanan (RM)', chart(monthly(fills), true))
-      + card('Kos terkumpul (RM)', chart(months.map(m => [m, total += costIn(logs, m)]), false))
-      + card('Struktur kos', table(rows.map(([g, v]) => [g, num(v / span), num(v)]), '<tr><th></th><th>RM/hari</th><th>RM</th></tr>'))
-      + card('Kos sehari (RM)', chart(months.map(m => [m, costIn(logs, m) / daysIn(m)]), true))
-      + card('Kos per km (RM)', chart(perKm, false));
+    html = card('Monthly cost (RM)', chart(monthly(logs), true)) + card('Monthly fuel cost (RM)', chart(monthly(fills), true))
+      + card('Cumulative cost (RM)', chart(months.map(m => [m, total += costIn(logs, m)]), false))
+      + card('Cost breakdown', table(rows.map(([g, v]) => [g, num(v / span), num(v)]), '<tr><th></th><th>RM/day</th><th>RM</th></tr>'))
+      + card('Cost per day (RM)', chart(months.map(m => [m, costIn(logs, m) / daysIn(m)]), true))
+      + card('Cost per km (RM)', chart(perKm, false));
   }
   stBody.innerHTML = html;
   own.hidden = stView !== 'c';
